@@ -12,11 +12,11 @@ The home page lists one card per class. Each card opens that class's study guide
 | CR 370 Origins (Test 3) | [/study-quest/cr370-quest/](https://loganmacmanus.github.io/study-quest/cr370-quest/) |
 | SC 141 Astronomy (Test 3) | [/study-quest/sc141-quest/](https://loganmacmanus.github.io/study-quest/sc141-quest/) |
 | MA 224 Discrete Math (Test 3) | [/study-quest/ma224-quest/](https://loganmacmanus.github.io/study-quest/ma224-quest/) |
-| SC 141 Star Quizzes (Quizzes 2 & 3) | [/study-quest/stars-quest/](https://loganmacmanus.github.io/study-quest/stars-quest/) |
+| SC 141 Star Quiz | [/study-quest/stars-quest/](https://loganmacmanus.github.io/study-quest/stars-quest/) |
 
 Each guide has its own look (cyan HUD, parchment, deep space, chalkboard), light and dark modes and colour themes. One sign-in unlocks every guide.
 
-**SC 141 Star Quizzes** is a different kind of page: a star-identification practice tool on the real night sky over Pensacola, FL (or Sydney for the southern sky), for any date and time. Look around a 360° sky or a flat all-sky map, explore the constellations, stars, clusters and galaxies on the quiz list, then practise (tap the object, or name the highlighted one) or use Teacher mode, which turns the sky to an object the way the real quiz does. It has its own callsign and leaderboard (best Teacher round, accuracy, level and XP). The star positions are computed in the browser; the quiz list and its notes are private like the other guides' questions.
+**SC 141 Star Quiz** is a different kind of page: a star-identification practice tool on the real night sky over Pensacola, FL (or Sydney for the southern sky), for any date and time. Look around a 360° sky or a flat all-sky map, explore the constellations, stars, clusters and galaxies on the quiz list, then practise (tap the object, or name the highlighted one) or use Teacher mode, which turns the sky to an object the way the real quiz does. It has its own callsign and leaderboard (best Teacher round, accuracy, level and XP). The star positions are computed in the browser; the quiz list and its notes are private like the other guides' questions.
 
 ## Features
 

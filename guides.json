@@ -55,8 +55,7 @@
   {
     "id": "stars",
     "folder": "stars-quest",
-    "name": "SC 141 Star Quizzes",
-    "test": "Quizzes 2 & 3",
+    "name": "SC 141 Star Quiz",
     "icon": "⭐",
     "accent": "#a8915f",
     "questions": 45,
