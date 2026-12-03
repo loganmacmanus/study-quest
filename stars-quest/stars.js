@@ -1,4 +1,4 @@
-/* SC 141 Star Quizzes: after sign-in and approval, load the private object list (content/stars.json) and start the sky (sky.js). */
+/* SC 141 Star Quiz: after sign-in and approval, load the private object list (content/stars.json) and start the sky (sky.js). */
 (function () {
   "use strict";
   const CSQ = window.CSQ; if (!CSQ) return;
@@ -21,7 +21,7 @@
     if (!Array.isArray(data.O) || !data.O.length || !data.O.every(row)) return show("Star list damaged", "content/stars.json is not in the expected format. Rebuild it with tools/import-star-quiz.js.");
     window.STARS_O = data.O;
     document.getElementById("appbar").hidden = false; document.getElementById("app").hidden = false;
-    const s = document.createElement("script"); s.src = "sky.js?v=2"; document.body.appendChild(s);
+    const s = document.createElement("script"); s.src = "sky.js?v=3"; document.body.appendChild(s);
     board(data.O.filter((r) => !(r[r.length - 1] && r[r.length - 1].nq)).length);
   };
   CSQ.start();
@@ -54,10 +54,23 @@
         .finally(() => { sending = null; if (again) { again = false; push(); } });
     }
 
-    const box = el("section", "sqb"); box.setAttribute("aria-labelledby", "sqbt");
-    const h = el("h3", "", "🏆 Leaderboard"); h.id = "sqbt";
+    // a 🏆 button in the top bar opens the board in a panel (like Time & place): a sheet on phones, a pop-over on wider screens
+    const box = el("section", "sqb glass"); box.id = "sqlb"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "sqbt");
+    const top = el("div", "sqtop"), h = el("h2", "", "🏆 Leaderboard"), x = el("button", "ibtn", "✕"); h.id = "sqbt";
+    x.type = "button"; x.setAttribute("aria-label", "Close leaderboard"); top.append(h, x);
     const mine = el("div", "sqme"), list = el("div", "sqlist");
-    box.append(h, mine, list); document.getElementById("sidebar").appendChild(box);
+    box.append(top, mine, list); document.body.appendChild(box);
+    const btn = el("button", "ibtn"), bi = el("span", "", "🏆"), bt = el("span", "t", "Leaderboard");
+    btn.type = "button"; btn.id = "sqlbb"; bi.setAttribute("aria-hidden", "true"); btn.append(bi, bt);
+    btn.setAttribute("aria-label", "Leaderboard and callsign"); btn.setAttribute("aria-controls", "sqlb"); btn.setAttribute("aria-expanded", "false");
+    document.querySelector("#appbar .actions").prepend(btn);
+    const openLB = (on) => {
+      box.hidden = !on; btn.setAttribute("aria-expanded", String(on));
+      if (on) (box.querySelector("input") || x).focus(); else btn.focus();
+    };
+    btn.onclick = () => openLB(box.hidden); x.onclick = () => openLB(false);
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) { e.stopPropagation(); openLB(false); } }, true);
+    addEventListener("pointerdown", (e) => { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) { box.hidden = true; btn.setAttribute("aria-expanded", "false"); } }, true);
 
     function drawMe(err) {
       mine.textContent = "";
@@ -83,7 +96,7 @@
       list.textContent = "";
       if (msg) { list.appendChild(el("p", "sqmut", msg)); return; }
       if (!rows.length) { list.appendChild(el("p", "sqmut", "No scores yet. Answer questions in Practice or Teacher to get on the board.")); return; }
-      const t = el("table", "sqt"), cap = el("caption", "sr", "Star Quizzes leaderboard, best Teacher round first"), hd = el("tr");
+      const t = el("table", "sqt"), cap = el("caption", "sr", "Star Quiz leaderboard, best Teacher round first"), hd = el("tr");
       ["#", "Callsign", "Best", "Accuracy", "Level", "XP"].forEach((x) => { const th = el("th", "", x); th.scope = "col"; hd.appendChild(th); });
       const head = el("thead"); head.appendChild(hd); t.append(cap, head);
       const body = el("tbody");

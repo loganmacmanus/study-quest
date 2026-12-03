@@ -32,3 +32,9 @@ a.brand:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sqt th,.sqt td{padding:7px 4px;text-align:right;border-top:1px solid var(--hair)}.sqt thead th{color:var(--mute);font-weight:600;font-size:.72rem;border-top:0}
 .sqt th:nth-child(2),.sqt td:nth-child(2){text-align:left}.sqt tbody th{font-weight:500;color:var(--text)}
 .sqt .sqmine{background:rgba(194,166,107,.14)}.sqt .sqmine th{color:var(--gold)}
+/* the leaderboard panel (stars.js), placed like Time & place */
+#sqlb{position:fixed;z-index:60;top:calc(var(--ab) + 8px);right:12px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - var(--ab) - 20px);overflow:auto;padding:16px;border-radius:14px;background:var(--glass2);margin:0;border-top:1px solid var(--hair)}
+#sqlb[hidden]{display:none}
+.sqtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.sqtop h2{font-size:1.2rem}
+@media(max-width:719px){#sqlb{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:18px 18px 0 0;max-height:80dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+html.fs #sqlb{top:12px}
