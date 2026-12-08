@@ -62,5 +62,18 @@
     "cards": 0,
     "storageKey": "stars_q",
     "legacyKeys": []
+  },
+  {
+    "id": "cs131",
+    "folder": "cs131-quest",
+    "name": "CS 131 Computer Hardware Foundations",
+    "test": "CompTIA A+ Core 1",
+    "icon": "🖥",
+    "accent": "#c8102e",
+    "questions": 483,
+    "cards": 1112,
+    "storageKey": "cs131_q",
+    "legacyKeys": [],
+    "look": "circuit"
   }
 ]
