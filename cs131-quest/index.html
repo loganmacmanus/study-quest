@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>CS 131 CompTIA A+ Core 1 · Study Quest</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0d0e11">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../shared/app.css?v=8">
+<link rel="stylesheet" href="../shared/extras.css?v=2">
+<link rel="preload" href="../shared/app.js?v=27" as="script">
+<style>
+/* look: circuit. IT hardware / certification class (CS 131, CompTIA A+): white, graphite and signal red, like a cert-exam page.
+   Light = clean white and cool grey with a deep red accent. Dark = graphite with a bright signal red and copper secondary. Follows the system theme.
+   Per-guide overrides only; layout comes from the shared page CSS above.
+   Logo (a CPU chip), background (circuit traces with moving signal pulses) and the colour-theme options come from shared/looks.js (GUIDE.look = "circuit"). */
+:root{--bg:#f6f6f7;--bg2:#ebebee;--card:#fff;--cardA:rgba(255,255,255,.92);--tx:#16171b;--mut:#4a4d57;--ac:#b5121b;--bt:#fff;--ac2:#2f3a4a;--ok:#166534;--bad:#b91c1c;--warn:#92400e;--bd:#d7d8de;--glow:rgba(181,18,27,.2);--net:181,18,27}
+:root[data-theme="dark"]{--bg:#0d0e11;--bg2:#15171c;--card:#1a1c22;--cardA:rgba(26,28,34,.9);--tx:#f3f4f6;--mut:#b8bcc6;--ac:#ff5c67;--ac2:#f0a868;--bt:#16070a;--ok:#6ee7a0;--bad:#ffa3a3;--warn:#fbbf24;--bd:#30333c;--glow:rgba(255,92,103,.25);--net:255,92,103;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0e11;--bg2:#15171c;--card:#1a1c22;--cardA:rgba(26,28,34,.9);--tx:#f3f4f6;--mut:#b8bcc6;--ac:#ff5c67;--ac2:#f0a868;--bt:#16070a;--ok:#6ee7a0;--bad:#ffa3a3;--warn:#fbbf24;--bd:#30333c;--glow:rgba(255,92,103,.25);--net:255,92,103;color-scheme:dark}}
+.ov{background:rgba(10,10,12,.74)}
+#hud{border-bottom:3px solid var(--ac)}
+.card{border-style:solid;border-color:var(--bd)}
+:root[data-theme="dark"] .card{box-shadow:0 8px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
+.chip-pulse{animation:chippulse 2.4s ease-in-out infinite}
+@keyframes chippulse{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.chip-pulse{animation:none}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M22 4v8M32 4v8M42 4v8M22 52v8M32 52v8M42 52v8M4 22h8M4 32h8M4 42h8M52 22h8M52 32h8M52 42h8%22 stroke=%22%23c8102e%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3Crect x=%2212%22 y=%2212%22 width=%2240%22 height=%2240%22 rx=%227%22 fill=%22%23c8102e%22/%3E%3Crect x=%2222%22 y=%2222%22 width=%2220%22 height=%2220%22 rx=%223%22 fill=%22%23fff%22/%3E%3C/svg%3E"></head><body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+<div id="flash"></div>
+<header id="hud">
+ <div class="row">
+  <span class="brand logo" id="brandlogo"></span>
+  <span class="sp"></span>
+  <button class="pill me" id="me" aria-label="Change your 3 letter callsign"></button>
+  <span class="pill" id="streak" title="Current streak"><span class="fire" aria-hidden="true">🔥</span><span id="stv">0</span></span>
+  <button class="ib" id="mus" aria-label="Music on or off" aria-pressed="true">🎵</button>
+  <button class="ib" id="snd" aria-label="Sound effects on or off" aria-pressed="true">🔊</button>
+  <button class="ib" id="pal" aria-label="Choose a color theme" aria-haspopup="true" aria-expanded="false">🎨</button><button class="ib" id="thm" aria-label="Switch light or dark mode">◐</button>
+ </div>
+ <nav id="tabs" aria-label="Sections"></nav>
+ <div id="xpbar"><i></i></div>
+</header>
+<div id="chips" role="group" aria-label="Chapters"></div>
+<main id="main" aria-live="polite"></main>
+</div>
+<div class="ov" id="gate" role="dialog" aria-modal="true" aria-labelledby="gt"></div>
+<div class="ov" id="lv" role="dialog" aria-modal="true" aria-labelledby="lvt"></div>
+
+<div id="auth"></div><div id="acct" hidden></div>
+<script src="../config.js"></script><script src="../shared/looks.js?v=6"></script><script src="../web.js?v=16"></script><script src="../shared/suggest.js?v=2"></script><script src="guide.js"></script><script src="../shared/boot.js?v=27"></script>
+<script src="../shared/debug.js?v=1"></script></body></html>
