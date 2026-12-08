@@ -46,7 +46,15 @@ const save=()=>{persistS();try{syncDirty()}catch(e){}};
 
 /* ---------- question bank ---------- */
 const ALLQ=[];
-STATIC.forEach((a,i)=>{if(String(a[0])==='12')return;ALLQ.push({k:'s'+i,c:String(a[0]),t:a[1],q:a[2],o:a[3],a:a[4],e:a[5]||'',i:a[6]||'',src:a[7]||''})});
+STATIC.forEach((a,i)=>{if(String(a[0])==='12')return;ALLQ.push({k:'s'+i,c:String(a[0]),t:a[1],q:a[2],o:a[3],a:a[4],m:Array.isArray(a[4])?1:0,e:a[5]||'',i:a[6]||'',src:a[7]||''})});
+/* multi-select questions (answer index is an array, e.g. "Select two"): the right answer and each pick are bit masks over the shown option order; only an exact match is right */
+const ansT=q=>q.m?q.a.map(i=>q.o[i]).join(' + '):q.o[q.a];
+const cix=(q,ord)=>q.m?q.a.reduce((s,a)=>s|1<<ord.indexOf(a),0):ord.indexOf(q.a);
+const bits=v=>[0,1,2,3,4,5,6,7].filter(k=>v>>k&1);
+const okPick=(q,v,n)=>Number.isInteger(v)&&(q.m?v>0&&v<1<<n:v>=0&&v<n);
+const isSel=(q,k,v)=>v!=null&&(q.m?(v>>k&1)===1:k===v);
+const lets=x=>x.q.m?bits(x.ci).map(j=>'ABCDEFGH'[j]).join(' + '):'ABCDEFGH'[x.ci];
+const pkT=(x,pk)=>x.q.m?bits(pk).map(j=>x.q.o[x.ord[j]]).join(' + '):x.q.o[x.ord[pk]];
 const GR=[['OSINT','Footprinting','Passive reconnaissance','Active reconnaissance','Whois','Metadata'],['Ping','Ping sweep','Fping','ICMP'],['Wireshark','TCPDump','Sniffer','Passive sniffing','Active sniffing','Promiscuous mode'],['Malware','Virus','Worm','Trojan','Logic bomb','Hoax','Polymorphic virus','Multipartite virus','Macro virus','Boot sector virus','RAT','Spyware','Adware','Scareware','Ransomware','Backdoor','Rootkit','Wrapper'],['WEP','WPA','WPA2','WPA3','PSK','SAE','AES-CCMP','RSN'],['Port scanning','Open port','Closed port','Filtered port','Banner grabbing'],['TCP connect scan','SYN scan (half-open)','FIN scan','NULL scan','XMAS scan','ACK scan','UDP scan','Nmap','Zenmap','Masscan','ZMap'],['DoS','DDoS','SYN flood','Smurf attack','Ping flood','Fragmentation attack','Botnet','LOIC'],['Infrastructure mode','Ad hoc network','AP','BSS','ESS','DS','BSSID','SSID','STA','Roaming'],['XSS','Stored XSS','Reflected XSS','CSP','Injection','SQL injection','Prepared statement'],['Man-in-the-middle','ARP poisoning','ARP','MAC flooding','Session hijacking','Ettercap','Dsniff'],['OS fingerprinting','Active fingerprinting','Passive fingerprinting','p0f','XProbe2'],['Privilege escalation','POLP','LinPEAS','SYSTEM account','Local Service','Network Service'],['Hub','Switch','CAM table'],['Dictionary attack','Hybrid attack','Brute-force attack','Rainbow table','Offline attack','Passive online attack','Active online attack','Salt','Hash','Shoulder surfing','Ophcrack','John the Ripper','Hashcat','THC-Hydra','Cain & Abel','RainbowCrack','CrackStation'],['DNS','FQDN','TLD','Root DNS server','Zone transfer','DNS registrar','NS record','MX record','PTR record','A record','Nslookup','Non-authoritative answer'],['IANA','ICANN','RIR','ARIN','RIPE NCC','APNIC','AFRINIC','LACNIC'],['Beacon','Probe request','Deauthentication','Management frame','Control frame','Data frame','Frame','FCS','RTS/CTS','NAV','TBTT','CSMA/CA','CSMA/CD'],['Bluejacking','Bluesnarfing','Bluebugging'],['Evil twin','Rogue access point','MAC filtering','Emanations'],['Broken authentication','Broken access control','IDOR','Security misconfiguration','Sensitive data exposure','Session ID'],['SPF','DKIM','DMARC','Authentication-Results'],['Static analysis','Dynamic analysis','OllyDbg','Ghidra','VirusTotal'],['Covert channel','TCSEC','Port redirection'],['Directory traversal','Buffer overflow','Upload bombing','Poison null byte'],['Shodan','Censys','BuiltWith','Netcraft'],['Sublist3r','TheHarvester','Recon-ng','Maltego'],['PST','OST','EDB','ESE','Recoverable Items','Mailbox audit log'],['Received header','Return-Path','Message-ID','Mapi-Client-Submit-Time','Mapi-Message-Flags'],['SMB','NetBIOS','RPC','RDP','SNMP','LDAP','nbtstat','net view','netstat','NULL session','IPC$']];
 const conf=(a,b)=>GR.some(r=>r.includes(a)&&r.includes(b));
 (function gen(){
@@ -133,7 +141,7 @@ function tone(bus,f,t,dur,type,vol,atk){const o=AC.createOscillator(),g=AC.creat
 function beep(f,d,type){if(!S.snd||PR.mute||!ensureAudio())return;try{if(AC.state==='suspended')AC.resume();tone(sfxBus,f,AC.currentTime,d||.14,type||'sine',.7,.005)}catch(e){}}
 const sfx={ok(){beep(660,.12);setTimeout(()=>beep(880,.16),90)},bad(){beep(180,.25,'sawtooth')},lvl(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2,'triangle'),i*110))},tick(){beep(520,.05,'square')},click(){beep(420,.05,'triangle')}};
 /* Original music, one song per guide look (all melodies original). Notes: [16th-step, midi note, length in 16ths].
-   default = techno (CS 379), origins = ambient (CR 370), cosmos = ethereal (SC 141). */
+   default = techno (CS 379), origins = ambient (CR 370), cosmos = ethereal (SC 141), chalk = lo-fi (MA 224), circuit = chiptune techno (CS 131). */
 const SONGS={
  default:{name:'Lobby Techno',bpm:128,lead:'square',leadVol:.05,style:'techno',delay:3,gain:1,
   chords:[[45,[0,3,7]],[41,[0,4,7]],[48,[0,4,7]],[43,[0,4,7]],[45,[0,3,7]],[41,[0,4,7]],[48,[0,4,7]],[43,[0,4,7]]],
@@ -162,7 +170,17 @@ const SONGS={
        [[0,77,4],[6,76,2],[8,72,4],[14,69,2]],
        [[0,71,4],[6,74,2],[8,76,6]],
        [[2,77,3],[6,76,2],[8,74,4],[14,72,2]],
-       [[0,74,6],[8,72,4],[12,69,4]]]}
+       [[0,74,6],[8,72,4],[12,69,4]]]},
+ circuit:{name:'Boot Sequence',bpm:116,lead:'square',leadVol:.045,style:'techno',delay:3,gain:1.1,
+  chords:[[40,[0,3,7]],[36,[0,4,7]],[43,[0,4,7]],[38,[0,3,7]],[40,[0,3,7]],[36,[0,4,7]],[45,[0,3,7]],[47,[0,4,7]]],
+  mel:[[[0,76,2],[4,79,1],[6,76,1],[8,74,2],[12,71,2]],
+       [[0,72,2],[4,76,1],[6,79,2],[10,77,1],[12,76,2]],
+       [[0,74,1],[2,79,1],[4,83,2],[8,81,2],[12,79,2]],
+       [[0,77,2],[4,74,1],[6,72,1],[8,74,4]],
+       [[0,76,2],[4,79,1],[6,76,1],[8,74,2],[12,71,2]],
+       [[0,72,2],[4,76,1],[6,79,2],[10,84,1],[12,83,2]],
+       [[0,81,2],[4,79,1],[6,76,1],[8,72,2],[12,76,2]],
+       [[0,78,1],[2,79,1],[4,83,4],[10,80,2],[14,83,1]]]}
 };
 const SONG=SONGS[GUIDE.look]||SONGS.default;
 const SIXTEENTH=60/SONG.bpm/4;
@@ -388,7 +406,7 @@ function home(){
   const l=lvl(),inL=S.xp%PER,acc=S.ans?Math.round(100*S.cor/S.ans):0,tot=ALLQ.length,sd=streakDays();
   const top=[...S.hist].sort((a,b)=>b.pct-a.pct||b.n-a.n).slice(0,3);
   main.innerHTML='<div class="page"><div class="card hero"><div class="logo">'+logo(116,1)+'</div><div class="t"><div class="mut" style="font-weight:800;letter-spacing:.1em;font-size:12px">WELCOME BACK, '+esc(S.name||'')+'</div><h1 style="font-size:28px;margin:2px 0">'+esc(ttl())+' · Level '+l+'</h1><div class="bar" style="margin:8px 0"><i style="width:'+(inL/PER*100)+'%"></i></div><div class="mut" style="font-size:14px">'+inL+' / '+PER+' XP to level '+(l+1)+' · '+S.xp+' XP total · <span id="dstreak" title="Days in a row you studied (answered a question, marked a card known or flipped a flashcard)">'+(sd?'🔥 '+sd+'-day streak':'🔥 no streak yet')+'</span></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="q10">⚡ Quick 10</button><button class="btn g" id="t30">🎯 Full test</button></div></div></div>'
-  +'<div class="stat" style="margin-bottom:14px"><div><b>'+tot+'</b>questions</div><div><b>'+G.length+'</b>glossary terms</div><div><b>'+acc+'%</b>accuracy</div><div><b>'+S.bestTest+'%</b>best test</div></div>'
+  +'<div class="stat" style="margin-bottom:14px"><div><b>'+tot+'</b>questions</div>'+(G.length?'<div><b>'+G.length+'</b>glossary terms</div>':'<div><b>'+Object.values(N).reduce((n,a)=>n+a.length,0)+'</b>study notes</div>')+'<div><b>'+acc+'%</b>accuracy</div><div><b>'+S.bestTest+'%</b>best test</div></div>'
   +ksCard()
   +'<h2 style="margin:6px 0 10px">'+UNITS()+'</h2><div class="grid">'+KEYS.map((k,i)=>{const p=prog(k);return '<div class="card hv" style="display:flex;flex-direction:column;animation-delay:'+i*.04+'s"><div style="display:flex;gap:12px;align-items:center"><span class="cico" aria-hidden="true">'+esc(CH[k][1])+'</span><div style="min-width:0"><h3 style="margin:0">'+esc(chTitle(k))+'</h3><div class="mut" style="font-size:14px">'+esc(chSub(k))+'</div></div></div><div style="margin-top:auto"><div class="bar" style="margin:12px 0 8px"><i style="width:'+p+'%"></i></div><div class="mut" style="font-size:13px">'+p+'% mastered · '+POOLN(k)+' questions</div><div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn s g" data-s="'+esc(k)+'">Study</button><button class="btn s" data-q="'+esc(k)+'">Quiz</button></div></div></div>'}).join('')+'</div>'
   +'<h2 style="margin:6px 0 10px">Badges</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">'+BD.map(b=>'<div class="badge '+(S.badges[b[0]]?'':'off')+'"><span aria-hidden="true">'+b[1]+'</span>'+b[2]+'</div>').join('')+'</div>'
@@ -417,7 +435,7 @@ const hasN=(c,i)=>Object.prototype.hasOwnProperty.call(N,c)&&Array.isArray(N[c])
 const ctag=c=>c?'<span class="tag">'+esc(chName(c))+'</span>':'';
 const noteItem=(c,i)=>{const n=nt(c,i);return '<div class="note">'+ctag(c)+'<b>'+esc(n.t)+'</b> — '+esc(n.d)+'<div class="sq-row">'+bmBtn('n:'+c+':'+i,'note: '+n.t)+'<button type="button" class="btn g s" data-go="'+esc(c+':'+i)+'">Go to note</button></div></div>'};
 const glItem=i=>{const g=G[i];return '<div class="gl">'+bmBtn('g:'+i,'glossary term: '+g[1])+'<b>'+esc(g[1])+'</b>'+(g[2]?'<span class="ex">'+esc(g[2])+'</span>':'')+'<span class="tag" style="margin-left:8px">'+esc(chName(g[0]))+'</span><div style="margin-top:4px">'+esc(g[3])+'</div></div>'};
-const qItem=q=>'<div class="note">'+ctag(q.c)+'<span class="tag">'+KIND[q.t]+'</span><b>'+esc(q.q)+'</b><div style="margin-top:6px">Answer: <span style="color:var(--ok);font-weight:700">'+esc(q.o[q.a])+'</span></div>'+(q.e?'<div class="mut" style="margin-top:4px">'+esc(q.e)+'</div>':'')+'<div class="sq-row">'+bmBtn('q:'+q.k,'question: '+q.q)+'</div></div>';
+const qItem=q=>'<div class="note">'+ctag(q.c)+'<span class="tag">'+KIND[q.t]+'</span><b>'+esc(q.q)+'</b><div style="margin-top:6px">Answer: <span style="color:var(--ok);font-weight:700">'+esc(ansT(q))+'</span></div>'+(q.e?'<div class="mut" style="margin-top:4px">'+esc(q.e)+'</div>':'')+'<div class="sq-row">'+bmBtn('q:'+q.k,'question: '+q.q)+'</div></div>';
 const pgItem=(p,gi,ri,pre,go)=>{const g=p.groups[gi],r=g.rows[ri];return '<div class="gl">'+bmBtn('pg:'+p.id+':'+gi+':'+ri,p.label+': '+r.t)+'<b>'+esc(pre||'')+esc(r.t)+'</b>'+(g.c?'<span class="tag" style="margin-left:8px">'+esc(chName(g.c))+'</span>':'')+(go?'<span class="tag" style="margin-left:8px">'+esc(p.icon+' '+p.label)+'</span>':'')+(r.d?'<div style="margin-top:4px">'+esc(r.d)+'</div>':'')+(r.n?'<div class="mut" style="margin-top:4px;font-size:14px">'+esc(r.n)+'</div>':'')+(go?'<div class="sq-row"><button type="button" class="btn g s" data-gopg="'+esc(p.id)+'">Open page</button></div>':'')+'</div>'};
 function pgPage(p){const ord=p.kind==='order';let h='<div class="card"><h2>'+esc(p.icon)+' '+esc(p.title||p.label)+'</h2>'+(p.intro?'<div class="mut">'+esc(p.intro)+'</div>':'')+(p.quiz&&ALLQ.some(q=>q.t===p.quiz)?'<div class="sq-row" style="margin-top:10px"><button type="button" class="btn" data-pgq="quiz">⚡ Quiz the verses ('+ALLQ.filter(q=>q.t===p.quiz).length+')</button><button type="button" class="btn g" data-pgq="test">🎯 Verse test</button></div>':'')+'</div>',k=0;
   if(ord){const all=[];p.groups.forEach(g=>g.rows.forEach(r=>{if(r.t)all.push(r)}));const mx=Math.max(1,...all.map(r=>r.s)),sun=/\bsun\b/i.test(p.title+' '+(p.groups[0]?p.groups[0].h:''));
@@ -438,7 +456,7 @@ let SIDX=null,sq='',sqn={};
 function sidx(){if(SIDX)return SIDX;const a=[];
   KEYS.forEach(c=>(N[c]||[]).forEach((s,i)=>a.push({ty:'n',c,i,h:String(s).toLowerCase()})));
   G.forEach((g,i)=>a.push({ty:'g',i,h:(g[1]+' '+g[2]+' '+g[3]).toLowerCase()}));
-  ALLQ.forEach(q=>{if(q.k[0]==='s')a.push({ty:'q',q,h:(q.q+' '+q.o[q.a]+' '+q.e).toLowerCase()})});
+  ALLQ.forEach(q=>{if(q.k[0]==='s')a.push({ty:'q',q,h:(q.q+' '+ansT(q)+' '+q.e).toLowerCase()})});
   pgs().forEach(p=>p.groups.forEach((g,gi)=>g.rows.forEach((r,ri)=>{if(r.t)a.push({ty:'p',p,gi,ri,h:(r.t+' '+r.d+' '+r.n).toLowerCase()})})));
   return SIDX=a}
 const SPAGE=50;
@@ -452,7 +470,7 @@ function searchHTML(){const w=sq.toLowerCase().split(/\s+/).filter(Boolean);if(!
 function sheet(){const old=$('#sq-print');if(old)old.remove();const d=document.createElement('div');d.id='sq-print';d.setAttribute('aria-hidden','true');
   let h='<h1>'+esc(GUIDE.name)+' cheat sheet</h1>';
   KEYS.forEach(c=>{h+='<h2>'+esc(chName(c))+' · '+esc(chSub(c))+'</h2>'+(N[c]||[]).map(s=>{s=String(s);const j=s.indexOf(' — ');return '<div class="it">'+(j>0?'<b>'+esc(s.slice(0,j))+'</b> — '+esc(s.slice(j+3)):esc(s))+'</div>'}).join('')});
-  h+='<h2>Glossary</h2>'+G.map(g=>'<div class="it"><b>'+esc(g[1])+'</b>'+(g[2]?' ('+esc(g[2])+')':'')+': '+esc(g[3])+'</div>').join('');
+  if(G.length)h+='<h2>Glossary</h2>'+G.map(g=>'<div class="it"><b>'+esc(g[1])+'</b>'+(g[2]?' ('+esc(g[2])+')':'')+': '+esc(g[3])+'</div>').join('');
   d.innerHTML=h;document.body.appendChild(d);document.body.classList.add('sq-printing');
   const done=()=>{document.body.classList.remove('sq-printing');d.remove();removeEventListener('afterprint',done)};addEventListener('afterprint',done);if(window.CSQ_MATH)CSQ_MATH.apply(d);try{window.print()}catch(e){done()}}
 function bmToggle(b){const k=b.dataset.bm;if(!/^[A-Za-z0-9:-]{1,40}$/.test(k||''))return;
@@ -470,7 +488,7 @@ main.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[d
   if(t.dataset.more!=null){const g=t.dataset.more;sqn[g]=(sqn[g]||SPAGE)+SPAGE;const r=$('#sres');if(r){r.innerHTML=searchHTML();const h=r.querySelector('[data-sg="'+g+'"]');if(h)h.focus()}return}
   if(t.dataset.go!=null){const m=/^([A-Za-z0-9]{1,8}):(\d{1,5})$/.exec(t.dataset.go);if(!m||!hasN(m[1],+m[2]))return;sub='notes';cur=m[1];fc=null;render();const el=main.querySelectorAll('.note')[+m[2]];if(el){el.setAttribute('tabindex','-1');el.classList.add('sq-hl');el.scrollIntoView({block:'center',behavior:reduce()?'auto':'smooth'});try{el.focus({preventScroll:true})}catch(x){}setTimeout(()=>el.classList.remove('sq-hl'),2600)}}});
 function study(){
-  const sb=[['notes','📖 Notes'],['flash','🃏 Flashcards'],['gloss','🔤 Glossary'],['saved','⭐ Saved'],['search','🔍 Search']].concat(pgs().map(p=>['pg:'+p.id,(p.icon?p.icon+' ':'')+p.label]));
+  const sb=[['notes','📖 Notes'],['flash','🃏 Flashcards']].concat(G.length?[['gloss','🔤 Glossary']]:[],[['saved','⭐ Saved'],['search','🔍 Search']],pgs().map(p=>['pg:'+p.id,(p.icon?p.icon+' ':'')+p.label]));
   if(!sb.some(x=>x[0]===sub))sub='notes';
   let h='<div class="page"><div class="tog sq-wrap sq-many" role="tablist" aria-label="Study modes">'+sb.map(s=>'<button role="tab" aria-selected="'+(sub===s[0])+'" class="'+(sub===s[0]?'on':'')+'" data-sb="'+s[0]+'">'+s[1]+'</button>').join('')+'</div>';
   if(sub==='notes'){const c=cur,cs=cards(c),kn=cs.filter(x=>S.known[x.k]).length;
@@ -524,7 +542,7 @@ function setup(m){
 function start(m,custom,label){
   let p=custom||pool();p=shuffle(p);if(!custom&&cfg.n!=='all')p=p.slice(0,+cfg.n);
   if(!p.length)return;
-  const qs=p.map(q=>{const ord=shuffle(q.o.map((t,i)=>i));return{q,ord,ci:ord.indexOf(q.a)}});
+  const qs=p.map(q=>{const ord=shuffle(q.o.map((t,i)=>i));return{q,ord,ci:cix(q,ord)}});
   persist(); /* a live run of the other mode is kept (a live run of this mode is replaced below) */
   R={mode:m,qs,i:0,right:0,ans:[],pick:[],streak:0,mx:0,lock:0,timed:m==='test'&&cfg.tm!=='0',tleft:cfg.tm==='q'?qs.length*45:/^\d+$/.test(cfg.tm)?+cfg.tm*60:0,scope:label||(cfg.kind==='v'?'Verse references'+(multi.includes('all')?'':' · '+multi.map(chName).join(', ')):multi.includes('all')?'All '+UNITS().toLowerCase():multi.map(chName).join(', ')),sel:null,xp:0,end:0};
   R.t0=R.tleft;R.tms=R.tleft*1000;V='run';clearInterval(tm);tm=0;
@@ -551,11 +569,11 @@ const ser=r=>({k:r.qs.map(x=>x.q.k),o:r.qs.map(x=>x.ord),i:r.i,a:r.ans.map(b=>b?
 function persist(){if(!R||R.fin||!R.qs||R.i>=R.qs.length)return;try{const o=loadRuns();o[R.mode]=ser(R);putRuns(o)}catch(e){}try{syncDirty()}catch(e){}}
 function hyd(m,s){try{if(!s||typeof s!=='object'||!Array.isArray(s.k)||!Array.isArray(s.o)||!Array.isArray(s.a)||!Array.isArray(s.p))return null;
   const n=s.k.length;if(!n||n>3000||s.o.length!==n)return null;const qs=[];
-  for(let j=0;j<n;j++){const q=QBY[s.k[j]],o=s.o[j];if(!q||!Array.isArray(o)||o.length!==q.o.length||new Set(o).size!==o.length||!o.every(v=>Number.isInteger(v)&&v>=0&&v<o.length))return null;qs.push({q,ord:o.slice(),ci:o.indexOf(q.a)})}
+  for(let j=0;j<n;j++){const q=QBY[s.k[j]],o=s.o[j];if(!q||!Array.isArray(o)||o.length!==q.o.length||new Set(o).size!==o.length||!o.every(v=>Number.isInteger(v)&&v>=0&&v<o.length))return null;qs.push({q,ord:o.slice(),ci:cix(q,o)})}
   const i=s.i,an=s.a.length;if(!Number.isInteger(i)||i<0||i>=n||s.p.length!==an||!(an===i||(m==='quiz'&&an===i+1)))return null;
-  const pick=[];for(let j=0;j<an;j++){const v=s.p[j];if(!Number.isInteger(v)||v<0||v>=qs[j].ord.length)return null;pick.push(v)}
+  const pick=[];for(let j=0;j<an;j++){const v=s.p[j];if(!okPick(qs[j].q,v,qs[j].ord.length))return null;pick.push(v)}
   const ans=pick.map((v,j)=>v===qs[j].ci),timed=m==='test'&&s.tm===1,ms=Math.floor(+s.ms);if(timed&&!(Number.isFinite(ms)&&ms>=0&&ms<=1e8))return null;
-  return{mode:m,qs,i,right:ans.filter(Boolean).length,ans,pick,streak:nn(s.st,1e4),mx:nn(s.mx,1e4),lock:an===i+1?1:0,timed,tleft:timed?Math.ceil(ms/1000):0,tms:timed?ms:0,end:0,scope:String(s.sc||'').slice(0,80),sel:m==='test'&&Number.isInteger(s.sel)&&s.sel>=0&&s.sel<qs[i].ord.length?s.sel:null,xp:nn(s.xp,1e6)}}catch(e){return null}}
+  return{mode:m,qs,i,right:ans.filter(Boolean).length,ans,pick,streak:nn(s.st,1e4),mx:nn(s.mx,1e4),lock:an===i+1?1:0,timed,tleft:timed?Math.ceil(ms/1000):0,tms:timed?ms:0,end:0,scope:String(s.sc||'').slice(0,80),sel:m==='test'&&okPick(qs[i].q,s.sel,qs[i].ord.length)?s.sel:null,xp:nn(s.xp,1e6)}}catch(e){return null}}
 const liveRun=m=>R&&!R.fin&&R.mode===m&&R.i<R.qs.length;
 function slot(m){const s=loadRuns()[m];if(!s)return null;const r=hyd(m,s);if(!r)clearSlot(m);return r}
 function enterRun(m){if(liveRun(m))return true;const r=slot(m);if(!r)return false;R=r;return true}
@@ -657,31 +675,38 @@ addEventListener('pagehide',()=>{if(!SY.on||!SY.timer||SY.busy)return;clearTimeo
 /* ---------- run ---------- */
 function run(){
   if(!R)return go('home');if(R.i>=R.qs.length)return finish();
-  persist();if(R.timed)R.tleft=Math.ceil(tlef(R)/1000);
+  persist();R.ms=0;if(R.timed)R.tleft=Math.ceil(tlef(R)/1000);
   const x=R.qs[R.i],q=x.q,isT=R.mode==='test',img=q.i&&IMG[q.i];
   main.innerHTML='<div class="page"><div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span><span class="tag">'+esc(chName(q.c))+'</span><span class="tag">'+KIND[q.t]+'</span>'+(q.src==='doc'?'<span class="tag">Class doc</span>':'')+'</span><span class="mut" style="font-weight:700">'+(R.i+1)+' / '+R.qs.length+(R.timed?' · <span id="tleft" role="timer" aria-label="Time left" class="'+(R.tleft<=60?'sq-low':'')+'">'+fmt(R.tleft)+'</span>':'')+'</span></div><div class="bar" style="margin:8px 0 14px"><i style="width:'+(R.i/R.qs.length*100)+'%"></i></div>'
   +(R.streak>=3&&!isT?'<div style="font-weight:800;color:var(--warn)">🔥 '+R.streak+' in a row</div>':'')
-  +'<h3 style="font-size:19px;line-height:1.4;margin-bottom:10px">'+esc(q.q)+'</h3>'+(img?fig(img):'')
-  +x.ord.map((oi,k)=>'<button class="opt" data-k="'+k+'" style="animation-delay:'+k*.05+'s"><i>'+'ABCDEF'[k]+'</i><span>'+esc(q.o[oi])+'</span></button>').join('')
-  +'<div id="fb"></div><div id="nxt" style="margin-top:12px"></div><div class="mut keyhint">Keyboard: 1–'+x.ord.length+' or A–'+'ABCDEF'[x.ord.length-1]+' to answer · Enter for next</div><div class="sq-row" data-ract style="margin-top:14px;justify-content:center"><button type="button" class="btn g s" id="rend">⏹ End early</button><button type="button" class="btn g s" id="rres">↺ Restart</button></div></div></div>';
+  +'<h3 style="font-size:19px;line-height:1.4;margin-bottom:10px">'+esc(q.q)+'</h3>'+(q.m?'<div class="mut" style="margin:-4px 0 8px;font-weight:700">Choose '+q.a.length+' answers'+(isT?'':', then Check answer')+'.</div>':'')+(img?fig(img):'')
+  +x.ord.map((oi,k)=>'<button class="opt" data-k="'+k+'"'+(q.m?' aria-pressed="false"':'')+' style="animation-delay:'+k*.05+'s"><i>'+'ABCDEFGH'[k]+'</i><span>'+esc(q.o[oi])+'</span></button>').join('')
+  +'<div id="fb"></div><div id="nxt" style="margin-top:12px"></div><div class="mut keyhint">Keyboard: 1–'+x.ord.length+' or A–'+'ABCDEFGH'[x.ord.length-1]+' to answer · Enter for next</div><div class="sq-row" data-ract style="margin-top:14px;justify-content:center"><button type="button" class="btn g s" id="rend">⏹ End early</button><button type="button" class="btn g s" id="rres">↺ Restart</button></div></div></div>';
   {const a=$('#rend'),b=$('#rres');if(a)a.onclick=()=>runConfirm('end');if(b)b.onclick=()=>runConfirm('restart')}
   const bs=[...main.querySelectorAll('.opt')];
   bs.forEach(b=>b.onclick=e=>ans(+b.dataset.k,b,e));
   if(isT&&R.sel!=null)mark();
-  if(!isT&&R.ans.length>R.i){R.lock=1;const k=R.pick[R.i];bs.forEach(b=>b.disabled=true);if(bs[k])bs[k].classList.add(R.ans[R.i]?'ok':'no');bs[x.ci].classList.add('ok');fbShow(x,R.ans[R.i])} /* a restored quiz question that was already answered shows its feedback again */
+  if(!isT&&R.ans.length>R.i){R.lock=1;const k=R.pick[R.i];bs.forEach(b=>b.disabled=true);showMarks(bs,x,k,R.ans[R.i]);fbShow(x,R.ans[R.i])} /* a restored quiz question that was already answered shows its feedback again */
 }
-function mark(){const bs=[...main.querySelectorAll('.opt')];bs.forEach((b,k)=>b.classList.toggle('sel',k===R.sel));$('#nxt').innerHTML='<button class="btn" id="nb">'+(R.i+1>=R.qs.length?'Finish test':'Next question')+'</button>';$('#nb').onclick=()=>{commitTest();run()}}
+function mark(){const bs=[...main.querySelectorAll('.opt')];const q=R.qs[R.i].q;bs.forEach((b,k)=>{const on=isSel(q,k,R.sel);b.classList.toggle('sel',on);if(q.m)b.setAttribute('aria-pressed',String(on))});if(R.sel==null){$('#nxt').innerHTML='';return}$('#nxt').innerHTML='<button class="btn" id="nb">'+(R.i+1>=R.qs.length?'Finish test':'Next question')+'</button>';$('#nb').onclick=()=>{commitTest();run()}}
 function commitTest(){const x=R.qs[R.i],ok=R.sel===x.ci;R.ans.push(ok);R.pick.push(R.sel);if(ok){R.right++;S.cd[x.q.k]=x.q.c}S.ans++;if(ok)S.cor++;R.sel=null;R.i++;touchDay();save()}
 /* per-question feedback area (quiz mode); qExtras() is the hook for the Report button (and, later, other per-question actions) */
-function fbHTML(q,ok,x){return '<div class="fb '+(ok?'good':'badc')+'" role="status"><b>'+(ok?['Correct!','Nailed it!','Boom!','Exactly right!'][Math.random()*4|0]:'Not quite. The answer is '+'ABCDEF'[x.ci]+': '+esc(q.o[q.a]))+'</b><div style="margin-top:6px">'+esc(q.e||('Correct answer: '+q.o[q.a]))+'</div>'+qExtras(q)+'</div>'}
+function fbHTML(q,ok,x){return '<div class="fb '+(ok?'good':'badc')+'" role="status"><b>'+(ok?['Correct!','Nailed it!','Boom!','Exactly right!'][Math.random()*4|0]:'Not quite. The answer is '+lets(x)+': '+esc(ansT(q)))+'</b><div style="margin-top:6px">'+esc(q.e||('Correct answer: '+ansT(q)))+'</div>'+qExtras(q)+'</div>'}
 function ans(k,el,e){
   if(R.lock)return;const x=R.qs[R.i],q=x.q;
-  if(R.mode==='test'){R.sel=k;sfx.click();mark();persist();return}
+  if(R.mode==='test'){R.sel=q.m?(((R.sel||0)^1<<k)||null):k;sfx.click();mark();persist();return}
+  if(q.m){R.ms^=1<<k;[...main.querySelectorAll('.opt')].forEach((b,j)=>{const on=(R.ms>>j&1)===1;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on))});sfx.click();
+    $('#nxt').innerHTML=R.ms?'<button class="btn" id="nb">Check answer</button>':'';if(R.ms)$('#nb').onclick=()=>{const v=R.ms;R.ms=0;grade(v,$('#nb'))};return}
+  grade(k,el);
+}
+function showMarks(bs,x,k,ok){if(!x.q.m){if(bs[k])bs[k].classList.add(ok?'ok':'no');if(bs[x.ci])bs[x.ci].classList.add('ok');return}
+  bs.forEach((b,j)=>{b.classList.remove('sel');if(x.ci>>j&1)b.classList.add('ok');else if(k>>j&1)b.classList.add('no')})}
+function grade(k,el){const x=R.qs[R.i],q=x.q;
   R.lock=1;const ok=k===x.ci;R.ans.push(ok);R.pick.push(k);S.ans++;recQ(q,ok);
   const bs=[...main.querySelectorAll('.opt')];bs.forEach(b=>b.disabled=true);
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top;
-  if(ok){R.right++;S.cor++;S.cd[q.k]=q.c;R.streak++;R.mx=Math.max(R.mx,R.streak);S.best=Math.max(S.best,R.streak);el.classList.add('ok');sfx.ok();flash('g');burst(cx,cy);vib(30);const gain=10+Math.min(R.streak-1,5)*2;R.xp+=gain;addXP(gain,cx,cy)}
-  else{R.streak=0;el.classList.add('no');bs[x.ci].classList.add('ok');sfx.bad();flash('r');vib([60,40,60])}
+  if(ok){R.right++;S.cor++;S.cd[q.k]=q.c;R.streak++;R.mx=Math.max(R.mx,R.streak);S.best=Math.max(S.best,R.streak);showMarks(bs,x,k,ok);sfx.ok();flash('g');burst(cx,cy);vib(30);const gain=10+Math.min(R.streak-1,5)*2;R.xp+=gain;addXP(gain,cx,cy)}
+  else{R.streak=0;showMarks(bs,x,k,ok);sfx.bad();flash('r');vib([60,40,60])}
   const nw=chk();hud();save();persist();
   fbShow(x,ok);
   badgeToast(nw);
@@ -743,7 +768,7 @@ function res(){
   main.innerHTML='<div class="page"><div class="card" style="text-align:center"><div class="mut" style="font-weight:800;letter-spacing:.1em">'+(m.mode==='test'?'TEST COMPLETE':'QUIZ COMPLETE')+'</div><div class="big" id="cnt">0%</div><div>'+m.right+' of '+m.qs.length+' correct'+(m.mx>1?' · best streak '+m.mx:'')+'</div>'+(m.early?'<div class="mut">Ended early after '+m.qs.length+' of '+m.n0+' questions</div>':'')+'<div class="mut">+'+m.bonus+' bonus XP'+(m.newBest?' · 🏅 new personal best!':'')+'</div><div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">Go again</button>'+(miss.length?'<button class="btn g" id="retry">Retry missed ('+miss.length+')</button>':'')+'<button class="btn g" id="rk">🏆 Leaderboard</button></div></div>'
   +(weak.length?'<div class="card sq-weak" id="wkc"><h3>Weak spots</h3><div class="mut">Under '+Math.round(WEAK*100)+'% in this run:</div><ul>'+weak.map(c=>'<li><b>'+esc(CH[c][1])+' '+esc(chName(c))+'</b> · '+esc(chSub(c))+' · '+by[c][0]+'/'+by[c][1]+' ('+Math.round(100*by[c][0]/by[c][1])+'%)</li>').join('')+'</ul><button class="btn s" id="wkp">Practice weak spots</button></div>':'')
   +'<div class="card"><h3>By chapter</h3>'+Object.keys(by).map(c=>'<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(CH[c][1])+' '+esc(CH[c][0])+'</span><b>'+by[c][0]+'/'+by[c][1]+'</b></div><div class="bar"><i style="width:'+by[c][0]/by[c][1]*100+'%"></i></div></div>').join('')+'</div>'
-  +'<div class="card"><h3>Review '+(miss.length?'missed questions':'')+'</h3>'+(miss.length?miss.map(o=>{const q=o.x.q,pk=m.pick[o.i];return '<div class="note"><b>'+esc(q.q)+'</b><div style="margin-top:6px">Your answer: <span style="color:var(--bad);font-weight:700">'+(pk==null?'(no answer)':esc(q.o[o.x.ord[pk]]))+'</span></div><div>Correct: <span style="color:var(--ok);font-weight:700">'+esc(q.o[q.a])+'</span></div><div class="mut" style="margin-top:4px">'+esc(q.e)+'</div>'+qExtras(q)+'</div>'}).join(''):'<div>Perfect. Nothing to review.</div>')+'</div></div>';
+  +'<div class="card"><h3>Review '+(miss.length?'missed questions':'')+'</h3>'+(miss.length?miss.map(o=>{const q=o.x.q,pk=m.pick[o.i];return '<div class="note"><b>'+esc(q.q)+'</b><div style="margin-top:6px">Your answer: <span style="color:var(--bad);font-weight:700">'+(pk==null?'(no answer)':esc(pkT(o.x,pk)))+'</span></div><div>Correct: <span style="color:var(--ok);font-weight:700">'+esc(ansT(q))+'</span></div><div class="mut" style="margin-top:4px">'+esc(q.e)+'</div>'+qExtras(q)+'</div>'}).join(''):'<div>Perfect. Nothing to review.</div>')+'</div></div>';
   let v=0;const e=$('#cnt'),t=setInterval(()=>{v+=Math.max(1,Math.round(m.pct/25));if(v>=m.pct){v=m.pct;clearInterval(t)}e.textContent=v+'%'},35);
   $('#again').onclick=()=>go(m.mode);const rt=$('#retry');if(rt)rt.onclick=()=>{start('quiz',miss.map(o=>o.x.q))};$('#rk').onclick=()=>go('ranks');{const wp=$('#wkp');if(wp)wp.onclick=()=>practiceWeak(weak)}
 }
@@ -785,7 +810,7 @@ document.addEventListener('keydown',e=>{
   if(document.querySelector('.ov.on')||$('#palpop'))return;
   const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable||(t.closest&&t.closest('[role="dialog"],[data-rq],[data-bm],[data-ract]'))))return;
   const k=e.key.toLowerCase();let i=-1;
-  if(/^[1-6]$/.test(k))i=+k-1;else if(/^[a-f]$/.test(k))i=k.charCodeAt(0)-97;
+  if(/^[1-8]$/.test(k))i=+k-1;else if(/^[a-h]$/.test(k))i=k.charCodeAt(0)-97;
   if(i>=0){const bs=[...main.querySelectorAll('.opt')];const b=bs[i];if(b&&!b.disabled){e.preventDefault();b.click()}return}
   if(k==='enter'||k===' '||k==='arrowright'){const nb=$('#nb');if(!nb)return;if(t===nb&&k!=='arrowright')return;e.preventDefault();nb.click()}
 });

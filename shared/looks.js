@@ -1,5 +1,5 @@
 /* Per-guide visual looks for the Study Quest engine (plain JS, no dependencies).
-   A guide opts in with `look: "origins"`, `"cosmos"` or `"chalk"` in its guide.js (window.GUIDE). The guide page itself carries the CSS
+   A guide opts in with `look: "origins"`, `"cosmos"`, `"chalk"` or `"circuit"` in its guide.js (window.GUIDE). The guide page itself carries the CSS
    variable overrides (colors, heading font); this file supplies what CSS cannot: the logo, the animated background, the
    colour-theme picker options and the level titles. A guide without a look (CS 379) never loads this file and uses the
    built-in cyber look in app.js. Everything here respects prefers-reduced-motion (one still frame, no animation loop). */
@@ -263,5 +263,79 @@
     }
   };
 
-  window.CSQ_LOOKS = Object.freeze({ origins: Object.freeze(origins), cosmos: Object.freeze(cosmos), chalk: Object.freeze(chalk) });
+  /* ================= CIRCUIT: white/graphite and signal red (IT hardware, CompTIA A+); circuit traces with signal pulses running along them ================= */
+  const circuit = {
+    meta: { light: "#f6f6f7", dark: "#0d0e11" },
+    titles: ["Help Desk Rookie", "Cable Runner", "Port Mapper", "Driver Hunter", "RAM Installer", "Subnet Solver", "Printer Whisperer", "Bench Tech", "Field Tech", "Hardware Pro", "A+ Ready"],
+    /* the first palette is the stylesheet's own colours; 999 marks the low-saturation graphite palette */
+    palettes: [["signal", "Signal red", 356], ["ember", "Ember", 16], ["gold", "Gold contacts", 42], ["solder", "Solder mask", 145], ["steel", "Steel blue", 212], ["graphite", "Graphite", 999]],
+    swatch: (h) => h === 999 ? "linear-gradient(135deg,hsl(220 8% 30%),hsl(220 8% 62%))" : "linear-gradient(135deg,hsl(" + h + " 78% 45%),hsl(220 10% 30%))",
+    gen(h, d) {
+      const g = h === 999, hh = g ? 220 : h, s = g ? 0.18 : 1;
+      return d
+        ? { "--bg": `hsl(${hh} ${12 * s}% 6%)`, "--bg2": `hsl(${hh} ${12 * s}% 9%)`, "--card": `hsl(${hh} ${12 * s}% 12%)`, "--cardA": `hsl(${hh} ${12 * s}% 12% / .9)`, "--tx": `hsl(${hh} ${10 * s}% 95%)`, "--mut": `hsl(${hh} ${8 * s}% 75%)`, "--ac": `hsl(${hh} ${92 * s}% 68%)`, "--ac2": "hsl(28 80% 68%)", "--bd": `hsl(${hh} ${10 * s}% 21%)`, "--glow": `hsl(${hh} ${92 * s}% 68% / .25)`, "--net": hsl2rgb(hh, 92 * s, 68), "--bt": `hsl(${hh} ${40 * s}% 6%)` }
+        : { "--bg": `hsl(${hh} ${10 * s}% 97%)`, "--bg2": `hsl(${hh} ${10 * s}% 92%)`, "--card": "#fff", "--cardA": "rgba(255,255,255,.92)", "--tx": "hsl(225 12% 10%)", "--mut": "hsl(225 8% 31%)", "--ac": `hsl(${hh} ${82 * s}% 34%)`, "--ac2": "hsl(215 22% 24%)", "--bd": `hsl(${hh} ${8 * s}% 85%)`, "--glow": `hsl(${hh} ${82 * s}% 34% / .2)`, "--net": hsl2rgb(hh, 82 * s, 34), "--bt": "#fff" };
+    },
+    /* a CPU chip with pins, "A+" on the die and a pulsing status light */
+    logo(u, sz, big, label) {
+      let pins = "";
+      for (let i = 0; i < 4; i++) {
+        const p = 20 + i * 8;
+        pins += '<path d="M' + p + " 6V12M" + p + " 52V58M6 " + p + "H12M52 " + p + 'H58"/>';
+      }
+      return wrap(u, sz, big, label,
+        '<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".75">' + pins + "</g>"
+        + '<rect x="12" y="12" width="40" height="40" rx="6" style="fill:rgba(var(--net),.12)" stroke="url(#' + u + 'g)" stroke-width="3.2"/>'
+        + '<rect x="19" y="19" width="26" height="26" rx="3" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"/>'
+        + '<text x="32" y="37.5" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-weight="800" font-size="14" fill="currentColor">A+</text>'
+        + '<circle class="chip-pulse" cx="45.5" cy="18.5" r="2.4" style="fill:var(--ac)"/>'
+        + spark("blip", 56, 8, 4) + '<circle class="blip b2" cx="8" cy="56" r="1.5" style="fill:var(--ac2)"/>');
+    },
+    logoDesc: "a computer chip marked A+",
+    bg(cv) {
+      let T = [];
+      /* one trace: starts on the 24 px grid, runs mostly sideways with 45° bends, ends in a solder pad; pulses ride along it */
+      const mk = (W, H) => {
+        const G = 24, pts = [[Math.round(rnd() * W / G) * G, Math.round(rnd() * H / G) * G]];
+        const dir = rnd() < 0.5 ? 1 : -1, n = 2 + ((rnd() * 4) | 0);
+        for (let i = 0; i < n; i++) {
+          const [x, y] = pts[pts.length - 1], len = G * (2 + ((rnd() * 6) | 0));
+          if (i % 2 === 0) pts.push([x + dir * len, y]);
+          else { const dy = (rnd() < 0.5 ? -1 : 1) * G * (1 + ((rnd() * 2) | 0)); pts.push([x + dir * Math.abs(dy), y + dy]); }
+        }
+        let L = 0; const seg = [];
+        for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+        return { pts, seg, L, p: rnd(), v: 0.0006 + rnd() * 0.0012, a: 0.5 + rnd() * 0.5 };
+      };
+      const at = (t, d) => {
+        let i = 0; while (i < t.seg.length - 1 && d > t.seg[i]) { d -= t.seg[i]; i++; }
+        const a = t.pts[i], b = t.pts[i + 1], f = Math.min(1, d / t.seg[i]);
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      };
+      loop(cv, "circuit",
+        (s) => { const n = clamp(Math.round(s.W * s.H / 26000), 12, 40); T = []; for (let i = 0; i < n; i++) T.push(mk(s.W, s.H)); },
+        (cx, s, t, still) => {
+          const W = s.W, H = s.H, c = netColor("181,18,27"), dark = isDark();
+          cx.clearRect(0, 0, W, H);
+          cx.lineWidth = 1.6; cx.lineJoin = "round"; cx.lineCap = "round";
+          for (const tr of T) {
+            const al = tr.a * (dark ? 0.12 : 0.1);
+            cx.strokeStyle = "rgba(" + c + "," + al + ")";
+            cx.beginPath(); cx.moveTo(tr.pts[0][0] + 0.5, tr.pts[0][1] + 0.5);
+            for (let i = 1; i < tr.pts.length; i++) cx.lineTo(tr.pts[i][0] + 0.5, tr.pts[i][1] + 0.5);
+            cx.stroke();
+            /* solder pads at both ends */
+            cx.fillStyle = "rgba(" + c + "," + al * 1.4 + ")";
+            for (const e of [tr.pts[0], tr.pts[tr.pts.length - 1]]) { cx.beginPath(); cx.arc(e[0], e[1], 3.2, 0, TAU); cx.fill(); }
+            /* the signal pulse */
+            if (!still) { tr.p += tr.v; if (tr.p > 1) tr.p -= 1; }
+            const [px, py] = at(tr, tr.p * tr.L), gl = cx.createRadialGradient(px, py, 0, px, py, 9);
+            gl.addColorStop(0, "rgba(" + c + "," + (dark ? 0.55 : 0.4) * tr.a + ")"); gl.addColorStop(1, "rgba(" + c + ",0)");
+            cx.fillStyle = gl; cx.beginPath(); cx.arc(px, py, 9, 0, TAU); cx.fill();
+          }
+        });
+    }
+  };
+
+  window.CSQ_LOOKS = Object.freeze({ origins: Object.freeze(origins), cosmos: Object.freeze(cosmos), chalk: Object.freeze(chalk), circuit: Object.freeze(circuit) });
 })();
