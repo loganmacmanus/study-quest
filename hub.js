@@ -165,12 +165,13 @@
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   const fmt = (n) => n.toLocaleString("en-US");
 
-  function card(g) {
+  function card(g, done) {
     const li = el("li"), a = el("a", "gcard");
     a.href = "./" + g.folder + "/"; a.dataset.accent = g.accent;
     const head = el("div", "ghead"), ico = el("span", "gico", g.icon); ico.setAttribute("aria-hidden", "true");
     const t = el("div"); t.appendChild(el("h2", "", g.name));
     if (g.test) t.appendChild(el("div", "gtest", g.test));
+    if (done) t.appendChild(el("div", "gfinchip", "✓ Finished"));
     head.append(ico, t); a.appendChild(head);
 
     const p = progress(g), st = el("div", "gstats");
@@ -217,10 +218,50 @@
     draw();
     syncRemote();
   }
+  /* ---------- arrange: the player's own card order and a "Finished" section (hub_prefs.lay = {o: [ids in order], f: [finished ids]}, this device only) ---------- */
+  const idOk = (v) => typeof v === "string" && /^[a-z0-9-]{2,32}$/.test(v);
+  const ids = (a) => Array.isArray(a) ? [...new Set(a.filter(idOk))].slice(0, 60) : [];
+  let arranging = false;
+  function layout() {
+    const l = readPrefs().lay, o = ids(l && l.o), f = ids(l && l.f), all = guides.map((g) => g.id);
+    return { o: o.filter((i) => all.includes(i)).concat(all.filter((i) => !o.includes(i))), f: f.filter((i) => all.includes(i)) }; // a new guide joins at the end
+  }
+  function saveLayout(l) { try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { lay: { o: l.o, f: l.f } }))); } catch (e) {} }
+  function act(id, what) {
+    const l = layout(), done = l.f.includes(id), same = l.o.filter((i) => l.f.includes(i) === done), k = same.indexOf(id);
+    if (what === "up" || what === "down") {
+      const other = same[what === "up" ? k - 1 : k + 1]; if (!other) return;
+      const a = l.o.indexOf(id), b = l.o.indexOf(other); l.o[a] = other; l.o[b] = id;
+    } else if (what === "done") { if (done) l.f = l.f.filter((i) => i !== id); else l.f.push(id); }
+    saveLayout(l); draw();
+    // keep the keyboard where it was: the same button on the moved card, or its neighbour if that one is now disabled
+    const bs = [...document.querySelectorAll('.gctl[data-id="' + id + '"] button')];
+    const t = bs.find((b) => b.dataset.act === what && !b.disabled) || bs.find((b) => !b.disabled); if (t) t.focus();
+  }
+  function controls(g, i, n, done) {
+    const box = el("div", "gctl"); box.dataset.id = g.id;
+    // the accessible name starts with the visible words (WCAG 2.5.3) and adds which guide it is
+    const b = (what, sym, text, off) => { const x = el("button"), s = el("span", "", sym + " "); s.setAttribute("aria-hidden", "true"); x.append(s, text); x.type = "button"; x.dataset.act = what; x.setAttribute("aria-label", text + ": " + g.name); x.disabled = !!off; x.onclick = () => act(g.id, what); box.appendChild(x); };
+    b("up", "↑", "Up", i === 0); b("down", "↓", "Down", i === n - 1);
+    b("done", done ? "↩" : "✓", done ? "Back to my guides" : "Mark finished");
+    return box;
+  }
   function draw() {
-    const box = $("#guides"), ul = el("ul", "glist");
-    guides.forEach((g) => ul.appendChild(card(g)));
-    box.textContent = ""; box.appendChild(ul); paint(); paintStreak();
+    const box = $("#guides"), l = layout(), by = {}; guides.forEach((g) => { by[g.id] = g; });
+    const mine = l.o.filter((i) => !l.f.includes(i)).map((i) => by[i]), fin = l.o.filter((i) => l.f.includes(i)).map((i) => by[i]);
+    const bar = el("div", "harr"), ab = el("button", "btn2", arranging ? "✓ Done arranging" : "✎ Arrange guides");
+    ab.type = "button"; ab.id = "arrbtn"; ab.setAttribute("aria-pressed", String(arranging));
+    ab.onclick = () => { arranging = !arranging; draw(); const x = $("#arrbtn"); if (x) x.focus(); };
+    bar.appendChild(ab);
+    if (arranging) bar.appendChild(el("p", "mut harrtip", "Move guides up or down, or mark one finished when its test is done. Finished guides stay below, still one tap away."));
+    const list = (arr, done) => { const ul = el("ul", "glist" + (done ? " gdone" : "")); arr.forEach((g, i) => { const li = card(g, done); if (arranging) li.appendChild(controls(g, i, arr.length, done)); ul.appendChild(li); }); return ul; };
+    box.textContent = ""; box.appendChild(bar);
+    box.appendChild(mine.length ? list(mine, false) : el("p", "mut", "Every guide is marked finished. Tap Arrange guides to bring one back up here."));
+    if (fin.length) {
+      const h = el("h2", "gsec", "✓ Finished and test taken"); h.id = "finh";
+      const sec = el("section", "gfin"); sec.setAttribute("aria-labelledby", "finh"); sec.append(h, list(fin, true)); box.appendChild(sec);
+    }
+    paint(); paintStreak();
   }
   // study progress saved to the account: fetch it once and redraw the cards when something came back
   function syncRemote() {
