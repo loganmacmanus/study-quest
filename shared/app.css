@@ -260,6 +260,12 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
 .navt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .navt small{color:var(--mut);font-weight:500;font-size:12.5px}
 .navx{margin-left:auto}
+/* folder rows in the side menu (boot.js guideList): slide open with grid rows; hidden links leave the tab order */
+.navch{margin-left:auto;font-size:22px;line-height:1;color:var(--mut);transition:transform .3s var(--ease)}.navf[aria-expanded="true"] .navch{transform:rotate(90deg)}
+.navfb{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .32s var(--ease),opacity .22s ease,visibility 0s linear .32s}
+.navf[aria-expanded="true"]+.navfb{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .32s var(--ease),opacity .28s ease .05s,visibility 0s}
+.navfb>div{overflow:hidden;margin-left:22px;padding-left:8px;border-left:2px solid var(--bd)}
+@media (prefers-reduced-motion:reduce){html:not(.sq-anim-on) .navfb,html:not(.sq-anim-on) .navch{transition:none}}html.sq-anim-off .navfb,html.sq-anim-off .navch{transition:none}
 @media (prefers-reduced-motion:reduce){html:not(.sq-anim-on) #acct.navd,html:not(.sq-anim-on) #acct.navd.open,html:not(.sq-anim-on) #navbk,html:not(.sq-anim-on) #navbk.open{transition:none}}
 html.sq-anim-off #acct.navd,html.sq-anim-off #acct.navd.open,html.sq-anim-off #navbk,html.sq-anim-off #navbk.open{transition:none}
 @media(max-width:400px){#hud .row.hasnav{gap:3px}}

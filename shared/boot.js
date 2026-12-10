@@ -73,7 +73,19 @@
     let rawGuides = null, upd = { unseen: 0, guide: false };   // rawGuides: storage keys from guides.json (for back up / restore)
     const myKeys = () => [{ storageKey: GUIDE.storageKey, legacyKeys: Array.isArray(GUIDE.legacyKeys) ? GUIDE.legacyKeys : [] }].filter((g) => /^[A-Za-z0-9_-]{1,40}$/.test(String(g.storageKey)));
     const keyList = () => rawGuides && rawGuides.length ? rawGuides : myKeys();
-    const guideList = (list) => list.map((g) => link("../" + g.folder + "/", g.icon, g.name, g.test, g.folder === here)).join("");
+    // guides that share a guides.json "group" sit in one folder row that slides open (open by default when this guide is inside it)
+    const openF = new Set();
+    function guideList(list) {
+      const n = {}, done = new Set(); list.forEach((g) => { if (g.group) n[g.group] = (n[g.group] || 0) + 1; });
+      return list.map((g) => {
+        if (!(g.group && n[g.group] > 1)) return link("../" + g.folder + "/", g.icon, g.name, g.test, g.folder === here);
+        if (done.has(g.group)) return ""; done.add(g.group);
+        const ms = list.filter((x) => x.group === g.group), id = "navf-" + g.group, open = openF.has(g.group) || ms.some((x) => x.folder === here);
+        if (open) openF.add(g.group);
+        return '<button type="button" class="navl navf" aria-expanded="' + open + '" aria-controls="' + id + '" data-grp="' + esc(g.group) + '"><span class="navi" aria-hidden="true">' + esc(g.icon) + '</span><span class="navt"><span>' + esc(g.name) + "</span><small>" + ms.length + ' guides</small></span><span class="navch" aria-hidden="true">›</span></button>'
+          + '<div class="navfb" id="' + id + '"><div>' + ms.map((x) => link("../" + x.folder + "/", x.icon, x.test || x.name, x.test ? x.name : "", x.folder === here)).join("") + "</div></div>";
+      }).join("");
+    }
     const fallback = [{ folder: here, icon: "📘", name: GUIDE.name || GUIDE.short || "This guide", test: GUIDE.test || "" }];
     function paint(list) {
       bar.innerHTML = '<div class="navh"><b>Study Quest</b><button type="button" class="ib navx" id="navclose" aria-label="Close menu">✕</button></div>'
@@ -89,6 +101,7 @@
       if (window.CSQ_SYNC) window.CSQ_SYNC.paint();
       dots();
       document.getElementById("navclose").onclick = () => toggle(false);
+      bar.querySelectorAll(".navf").forEach((b) => { b.onclick = () => { const on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(on)); if (on) openF.add(b.dataset.grp); else openF.delete(b.dataset.grp); }; });
     }
     function dots() {
       const a = bar.querySelector('a[href$="updates.html"]');
@@ -106,7 +119,7 @@
     fetch("../guides.json", { cache: "no-cache", credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).then((j) => {
       if (!Array.isArray(j)) return;
       const ok = j.filter((g) => g && typeof g === "object" && /^[a-z0-9-]{2,40}$/.test(String(g.folder || g.id || "")) && typeof g.name === "string").slice(0, 30)
-        .map((g) => ({ folder: String(g.folder || g.id), icon: String(g.icon || "📘").slice(0, 4), name: g.name.slice(0, 60), test: String(g.test || "").slice(0, 30) }));
+        .map((g) => ({ folder: String(g.folder || g.id), icon: String(g.icon || "📘").slice(0, 4), name: g.name.slice(0, 60), test: String(g.test || "").slice(0, 30), group: /^[a-z0-9-]{2,32}$/.test(String(g.group || "")) ? g.group : "" }));
       rawGuides = j.filter((g) => g && typeof g === "object" && /^[A-Za-z0-9_-]{1,40}$/.test(String(g.storageKey || ""))).slice(0, 60)
         .map((g) => ({ storageKey: String(g.storageKey), legacyKeys: Array.isArray(g.legacyKeys) ? g.legacyKeys.filter((k) => /^[A-Za-z0-9_-]{1,40}$/.test(String(k))).map(String).slice(0, 4) : [] }));
       if (ok.length) paint(ok);
