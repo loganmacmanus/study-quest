@@ -90,6 +90,8 @@
         test: str(g.test, 40) ? g.test : "",
         icon: str(g.icon, 16) ? g.icon : "📘",
         questions: cnt(g.questions), cards: cnt(g.cards),
+        group: typeof g.group === "string" && /^[a-z0-9-]{2,32}$/.test(g.group) ? g.group : "", // class folder (optional)
+        when: str(g.when, 40) ? g.when : "", // exam date and time shown on the card (optional)
         storageKey: g.storageKey,
         legacyKeys: Array.isArray(g.legacyKeys) ? g.legacyKeys.filter(keyOk).slice(0, 4) : []
       });
@@ -173,6 +175,7 @@
     if (g.test) t.appendChild(el("div", "gtest", g.test));
     if (done) t.appendChild(el("div", "gfinchip", "✓ Finished"));
     head.append(ico, t); a.appendChild(head);
+    if (g.when) a.appendChild(el("div", "gwhen", "📅 " + g.when));
 
     const p = progress(g), st = el("div", "gstats");
     if (g.questions) { const d = el("span"); d.append(el("b", "", fmt(g.questions)), " questions"); st.appendChild(d); }
@@ -218,17 +221,34 @@
     draw();
     syncRemote();
   }
-  /* ---------- arrange: the player's own card order and a "Finished" section (hub_prefs.lay = {o: [ids in order], f: [finished ids]}, this device only) ---------- */
+  /* ---------- class folders: guides that share guides.json "group" show as one folder card that opens in place (hub_prefs.open = [open group ids]) ----------
+     ---------- arrange: the player's own card order and a "Finished" section (hub_prefs.lay = {o: [unit ids in order], f: [finished unit ids]}, this device only) ---------- */
   const idOk = (v) => typeof v === "string" && /^[a-z0-9-]{2,32}$/.test(v);
   const ids = (a) => Array.isArray(a) ? [...new Set(a.filter(idOk))].slice(0, 60) : [];
   let arranging = false;
-  function layout() {
-    const l = readPrefs().lay, o = ids(l && l.o), f = ids(l && l.f), all = guides.map((g) => g.id);
-    return { o: o.filter((i) => all.includes(i)).concat(all.filter((i) => !o.includes(i))), f: f.filter((i) => all.includes(i)) }; // a new guide joins at the end
+  // a unit is one hub card: a single guide, or a folder for a group with 2+ guides (members in guides.json order)
+  function units() {
+    const n = {}, out = [], fold = {};
+    guides.forEach((g) => { if (g.group) n[g.group] = (n[g.group] || 0) + 1; });
+    guides.forEach((g) => {
+      if (!(g.group && n[g.group] > 1)) return out.push({ id: g.id, name: g.name, g });
+      const id = "f-" + g.group;
+      if (!fold[id]) { fold[id] = { id, group: g.group, name: g.name, icon: g.icon, accent: g.accent, members: [] }; out.push(fold[id]); }
+      fold[id].members.push(g);
+    });
+    return out;
+  }
+  function layout(U) {
+    const l = readPrefs().lay, to = {}; // a saved guide id that is now inside a folder counts as that folder
+    U.forEach((u) => { to[u.id] = u.id; (u.members || []).forEach((g) => { to[g.id] = u.id; }); });
+    const conv = (a) => [...new Set(ids(a).map((i) => to[i]).filter(Boolean))], o = conv(l && l.o), all = U.map((u) => u.id);
+    return { o: o.concat(all.filter((i) => !o.includes(i))), f: conv(l && l.f) }; // a new guide joins at the end
   }
   function saveLayout(l) { try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { lay: { o: l.o, f: l.f } }))); } catch (e) {} }
+  const openList = () => ids(readPrefs().open);
+  function setOpen(grp, on) { const s = openList().filter((x) => x !== grp); if (on) s.push(grp); try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { open: s }))); } catch (e) {} }
   function act(id, what) {
-    const l = layout(), done = l.f.includes(id), same = l.o.filter((i) => l.f.includes(i) === done), k = same.indexOf(id);
+    const l = layout(units()), done = l.f.includes(id), same = l.o.filter((i) => l.f.includes(i) === done), k = same.indexOf(id);
     if (what === "up" || what === "down") {
       const other = same[what === "up" ? k - 1 : k + 1]; if (!other) return;
       const a = l.o.indexOf(id), b = l.o.indexOf(other); l.o[a] = other; l.o[b] = id;
@@ -246,15 +266,42 @@
     b("done", done ? "↩" : "✓", done ? "Back to my guides" : "Mark finished");
     return box;
   }
+  function folderCard(u, done) {
+    const isOpen = openList().includes(u.group), li = el("li", "gfold" + (isOpen ? " open" : "")), c = el("div", "gcard gfcard"), pid = "fold-" + u.group;
+    c.dataset.accent = u.accent;
+    const head = el("div", "ghead"), ico = el("span", "gico", u.icon); ico.setAttribute("aria-hidden", "true");
+    const t = el("div"), h = el("h2"), b = el("button", "gfbtn", u.name);
+    b.type = "button"; b.setAttribute("aria-expanded", String(isOpen)); b.setAttribute("aria-controls", pid);
+    h.appendChild(b); t.appendChild(h);
+    t.appendChild(el("div", "gtest", u.members.length + " guides: " + u.members.map((g) => g.test || g.name).join(", ")));
+    if (done) t.appendChild(el("div", "gfinchip", "✓ Finished"));
+    head.append(ico, t); c.appendChild(head);
+    const nx = u.members.find((g) => g.when);
+    if (nx) c.appendChild(el("div", "gwhen", "📅 " + (nx.test ? nx.test + ": " : "") + nx.when));
+    const best = Math.max(0, ...u.members.map((g) => { const p = progress(g); return p ? (p.ks ? p.ks.pct : p.pct) : 0; }));
+    const kl = el("div", "gklab"); kl.style.marginTop = "auto"; kl.style.paddingTop = "16px"; kl.append(el("span", "", "Best knowledge studied"), el("span", "", best + "%")); c.appendChild(kl);
+    const bar = el("div", "bar"), fill = el("i"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", u.name + " best knowledge studied");
+    bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(best));
+    fill.style.width = best + "%"; bar.appendChild(fill); c.appendChild(bar);
+    c.appendChild(el("div", "gcta", isOpen ? "Close folder ▴" : "Open folder ▾"));
+    li.appendChild(c);
+    const body = el("div", "gfbody"); body.id = pid; body.hidden = !isOpen; body.setAttribute("role", "group"); body.setAttribute("aria-label", u.name + " guides");
+    if (isOpen) { const ul = el("ul", "glist"); u.members.forEach((g) => ul.appendChild(card(g))); body.appendChild(ul); }
+    li.appendChild(body);
+    const toggle = (on) => { setOpen(u.group, on); draw(); const x = document.querySelector('.gfbtn[aria-controls="' + pid + '"]'); if (x) x.focus(); };
+    b.onclick = () => toggle(!isOpen);
+    if (isOpen) li.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); toggle(false); } });
+    return li;
+  }
   function draw() {
-    const box = $("#guides"), l = layout(), by = {}; guides.forEach((g) => { by[g.id] = g; });
+    const box = $("#guides"), U = units(), l = layout(U), by = {}; U.forEach((u) => { by[u.id] = u; });
     const mine = l.o.filter((i) => !l.f.includes(i)).map((i) => by[i]), fin = l.o.filter((i) => l.f.includes(i)).map((i) => by[i]);
     const bar = el("div", "harr"), ab = el("button", "btn2", arranging ? "✓ Done arranging" : "✎ Arrange guides");
     ab.type = "button"; ab.id = "arrbtn"; ab.setAttribute("aria-pressed", String(arranging));
     ab.onclick = () => { arranging = !arranging; draw(); const x = $("#arrbtn"); if (x) x.focus(); };
     bar.appendChild(ab);
     if (arranging) bar.appendChild(el("p", "mut harrtip", "Move guides up or down, or mark one finished when its test is done. Finished guides stay below, still one tap away."));
-    const list = (arr, done) => { const ul = el("ul", "glist" + (done ? " gdone" : "")); arr.forEach((g, i) => { const li = card(g, done); if (arranging) li.appendChild(controls(g, i, arr.length, done)); ul.appendChild(li); }); return ul; };
+    const list = (arr, done) => { const ul = el("ul", "glist" + (done ? " gdone" : "")); arr.forEach((u, i) => { const li = u.members ? folderCard(u, done) : card(u.g, done); if (arranging) li.appendChild(controls(u, i, arr.length, done)); ul.appendChild(li); }); return ul; };
     box.textContent = ""; box.appendChild(bar);
     box.appendChild(mine.length ? list(mine, false) : el("p", "mut", "Every guide is marked finished. Tap Arrange guides to bring one back up here."));
     if (fin.length) {

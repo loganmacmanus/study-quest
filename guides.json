@@ -27,6 +27,20 @@
     "look": "origins"
   },
   {
+    "id": "sc141-final",
+    "name": "SC 141 Astronomy",
+    "test": "Final Exam",
+    "icon": "🪐",
+    "accent": "#5b4fd6",
+    "questions": 589,
+    "cards": 510,
+    "storageKey": "sc141f_q",
+    "legacyKeys": [],
+    "look": "cosmos",
+    "group": "sc141",
+    "when": "Tue Dec 15, 8:30 AM"
+  },
+  {
     "id": "sc141",
     "folder": "sc141-quest",
     "name": "SC 141 Astronomy",
@@ -37,7 +51,8 @@
     "cards": 225,
     "storageKey": "sc141_q",
     "legacyKeys": [],
-    "look": "cosmos"
+    "look": "cosmos",
+    "group": "sc141"
   },
   {
     "id": "ma224",

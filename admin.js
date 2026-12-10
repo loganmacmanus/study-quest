@@ -11,6 +11,8 @@
   const main = $("#admin");
   const when = (s) => s ? new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
   const daysLeft = (s) => Math.max(0, Math.ceil((Date.parse(s) - Date.now()) / 864e5));
+  const live = (r) => r.status === "approved" && r.expires_at && Date.parse(r.expires_at) > Date.now();
+  const recent = (r) => Math.max(Date.parse(r.decided_at) || 0, Date.parse(r.requested_at) || 0);
 
   function label(r) {
     if (r.status === "approved" && r.expires_at && Date.parse(r.expires_at) > Date.now()) return '<span class="tag ok">Allowed · ' + daysLeft(r.expires_at) + " days left</span>";
@@ -19,6 +21,23 @@
     return '<span class="tag bad">Denied</span>';
   }
 
+  /* ---------- panels: tabs, deep links (#overview #requests #people #boards #suggestions #stats), remembered panel ---------- */
+  const KEYS = ["overview", "requests", "people", "boards", "suggestions", "stats"];
+  const MEM = "sq_admin_panel";
+  let cur = "";
+  const fromHash = () => { const h = location.hash.slice(1); return KEYS.includes(h) ? h : ""; };
+  function show(k) {
+    if (!KEYS.includes(k)) k = "overview";
+    cur = k;
+    KEYS.forEach((n) => { const on = n === k, t = $("#t-" + n); t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1; $("#" + t.getAttribute("aria-controls")).hidden = !on; });
+    try { localStorage.setItem(MEM, k); } catch (e) {}
+    try { $("#t-" + k).scrollIntoView({ inline: "nearest", block: "nearest" }); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function go(k) { show(k); try { history.replaceState(null, "", "#" + k); } catch (e) {} }
+  const refocus = (sel) => { const el = sel && document.querySelector(sel); if (el) el.focus(); };
+
+  let acc = [], sc = [], accOk = false;
   let last = ""; // signature of the data last rendered; an unchanged refresh leaves the DOM alone
   async function decide(id, action, t) {
     try { await CSQ.call("/functions/v1/" + (CSQ.cfg.fnDecide || "rapid-processor"), { method: "POST", body: { id, action, t: t || undefined } }); toast(action === "allow" ? "Allowed for 30 days" : action === "deny" ? "Denied" : "Access removed"); }
@@ -43,62 +62,142 @@
   }
   function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
 
-  function boardHtml(sc) {
-    const groups = {}, order = [];
-    sc.forEach((s) => { const g = GID.test(String(s.guide)) ? String(s.guide) : "unknown"; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(s); });
-    order.sort();
-    return order.map((g) => '<h3 class="gh">' + esc(guideNames[g] || g) + ' <span class="mut small">(' + groups[g].length + ")</span></h3>"
-      + groups[g].map((s) => '<div class="req"><div class="who"><b class="cs">' + esc(s.n) + "</b> <span class=\"mut small\">" + (s.best | 0) + "% best · " + (s.xp | 0) + ' XP</span></div><div class="acts"><button class="btn s g" data-del="' + esc(s.user_id) + '" data-guide="' + esc(g) + '" data-n="' + esc(s.n) + '">Remove</button></div></div>').join("")).join("");
+  // one request row. withId: the Requests panel owns the #r-<id> anchor (the email link highlights it); oa: Overview uses data-oa so each button exists once per action name
+  function row(r, withId, oa) {
+    const k = oa ? "data-oa" : "data-a", i = esc(r.user_id);
+    return '<div class="req' + (withId && r.user_id === focusId ? " focus" : "") + '"' + (withId ? ' id="r-' + i + '"' : "") + '><div class="who"><b>' + esc(r.email) + "</b> " + label(r)
+      + '<div class="mut small">Asked ' + esc(when(r.requested_at)) + (r.expires_at && r.status === "approved" ? " · ends " + esc(when(r.expires_at)) : "") + '</div></div><div class="acts">' + acts(r, k) + "</div></div>";
+  }
+  function acts(r, k) {
+    const i = esc(r.user_id), l = live(r);
+    return (!l ? '<button class="btn s" ' + k + '="allow" data-id="' + i + '">Allow 30 days</button>' : "")
+      + (r.status === "pending" ? '<button class="btn s g" ' + k + '="deny" data-id="' + i + '">Deny</button>' : "")
+      + (l ? '<button class="btn s g" ' + k + '="revoke" data-id="' + i + '">Remove access</button>' : "");
   }
 
+  function badges() {
+    const p = acc.filter((r) => r.status === "pending").length, c = $("#pcnt");
+    c.textContent = p; c.hidden = !p;
+  }
+
+  function renderOverview() {
+    const ov = $("#ov"), tot = $("#totals");
+    if (!accOk) { ov.innerHTML = '<p class="mut">Loading…</p>'; return; }
+    const pend = acc.filter((r) => r.status === "pending");
+    tot.innerHTML = [["PENDING", pend.length, pend.length ? "hot" : ""], ["ACTIVE", acc.filter(live).length, "act"], ["DENIED", acc.filter((r) => r.status === "denied").length, "den"], ["PEOPLE", acc.length, ""], ["SCORE ROWS", sc.length, ""]]
+      .map((x) => '<div class="st ' + x[2] + '"><span>' + x[0] + "</span><b>" + (x[1] | 0) + "</b></div>").join("");
+    const unread = sg.filter((x) => !x.read).slice(0, 3), nun = sg.filter((x) => !x.read).length;
+    ov.innerHTML = '<div class="card"><span class="kick">Queue</span><h2>Waiting for you (' + pend.length + ")</h2>"
+      + (pend.length ? pend.slice(0, 8).map((r) => row(r, false, true)).join("") + (pend.length > 8 ? '<p class="small"><a href="#requests">See all ' + pend.length + " in Requests</a></p>" : "") : '<p class="mut">No one is waiting.</p>') + "</div>"
+      + '<div class="card"><span class="kick">Inbox</span><h2>Newest suggestions' + (nun ? '<span class="cnt">' + nun + " new</span>" : "") + "</h2>"
+      + (sgErr ? '<p class="mut">The suggestion box is not available yet.</p>' : unread.length ? unread.map((x) => '<div class="sgmini"><div class="meta">' + esc(longWhen(x.at)) + " · <b>" + esc(x.email || "unknown sender") + "</b> · " + esc(whereLabel(x.guide)) + "</div><p>" + esc(x.body.length > 140 ? x.body.slice(0, 140) + "…" : x.body) + "</p></div>").join("") + '<p class="small"><a href="#suggestions">Open all suggestions</a></p>' : '<p class="mut">Nothing new.</p>') + "</div>"
+      + '<div class="card"><span class="kick">Jump to</span><div class="lnks"><a class="btn s g" href="#requests">Requests</a><a class="btn s g" href="#people">People</a><a class="btn s g" href="#boards">Leaderboards</a><a class="btn s g" href="#suggestions">Suggestions</a><a class="btn s g" href="#stats">Quiz stats</a></div></div>';
+  }
+
+  function renderRequests() {
+    const rq = $("#rq");
+    if (!accOk) { rq.innerHTML = '<div class="card"><p class="mut">Loading…</p></div>'; return; }
+    const pend = acc.filter((r) => r.status === "pending"), rest = acc.filter((r) => r.status !== "pending").sort((a, b) => recent(b) - recent(a));
+    const rec = rest.slice(0, 10), f = focusId && rest.find((r) => r.user_id === focusId);
+    if (f && !rec.includes(f)) rec.unshift(f);
+    rq.innerHTML = '<div class="card"><span class="kick">Queue</span><h2>Waiting for you (' + pend.length + ")</h2>" + (pend.length ? pend.map((r) => row(r, true)).join("") : '<p class="mut">No one is waiting.</p>') + "</div>"
+      + '<div class="card"><span class="kick">Latest</span><h2>Recently decided</h2>' + (rec.length ? rec.map((r) => row(r, true)).join("") : '<p class="mut">No one yet.</p>')
+      + (rest.length > rec.length ? '<p class="small"><a href="#people">See everyone in People</a></p>' : "") + "</div>";
+  }
+
+  /* ---------- people ---------- */
+  const PAGE = 25;
+  let peF = "all", peQ = "", pePage = 0; const peOpen = new Set();
+  const PF = { all: ["All", () => true], approved: ["Approved", live], expired: ["Expired", (r) => r.status === "approved" && !live(r)], denied: ["Denied", (r) => r.status === "denied"],
+    soon: ["Expiring soon", (r) => live(r) && Date.parse(r.expires_at) - Date.now() <= 7 * 864e5] };
+  const peRows = () => acc.filter((r) => PF[peF][1](r) && (!peQ || String(r.email).toLowerCase().includes(peQ))).sort((a, b) => recent(b) - recent(a));
+  function renderPeople(chips) {
+    if (chips !== false) $("#pe-f").innerHTML = Object.keys(PF).map((k) => '<button type="button" class="btn s g" data-pf="' + k + '" aria-pressed="' + (peF === k) + '">' + PF[k][0] + " (" + acc.filter((r) => PF[k][1](r) && (!peQ || String(r.email).toLowerCase().includes(peQ))).length + ")</button>").join("");
+    const rows = peRows(), pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    pePage = Math.min(pePage, pages - 1);
+    const part = rows.slice(pePage * PAGE, pePage * PAGE + PAGE);
+    $("#pe-list").innerHTML = !accOk ? '<p class="mut">Loading…</p>' : part.length ? part.map((r) => {
+      const o = peOpen.has(r.user_id), i = esc(r.user_id);
+      return '<div class="prow"><div class="ptop"><div class="who"><b>' + esc(r.email) + "</b> " + label(r) + '</div><button type="button" class="btn s g" data-tg="' + i + '" aria-expanded="' + o + '" aria-controls="pd-' + i + '">' + (o ? "Hide" : "Details") + "</button></div>"
+        + (o ? '<div class="pdet" id="pd-' + i + '"><div class="mut small">Asked ' + esc(when(r.requested_at)) + (r.decided_at ? " · decided " + esc(when(r.decided_at)) : "") + (r.expires_at && r.status === "approved" ? " · ends " + esc(when(r.expires_at)) : "") + '</div><div class="acts">' + (acts(r, "data-a") || '<span class="mut small">No actions for this person.</span>') + "</div></div>" : "") + "</div>";
+    }).join("") : '<p class="mut">No one matches.</p>';
+    $("#pe-pg").innerHTML = rows.length > PAGE ? '<button type="button" class="btn s g" data-pp="-1"' + (pePage ? "" : " disabled") + '>Prev</button><span class="mut small">Page ' + (pePage + 1) + " of " + pages + " · " + rows.length + ' people</span><button type="button" class="btn s g" data-pp="1"' + (pePage < pages - 1 ? "" : " disabled") + ">Next</button>"
+      : '<span class="mut small">' + rows.length + (rows.length === 1 ? " person" : " people") + "</span>";
+  }
+
+  /* ---------- leaderboards ---------- */
+  let bdG = "", bdQ = "", bdLim = 50;
+  const gid = (s) => GID.test(String(s.guide)) ? String(s.guide) : "unknown";
+  function renderBoards() {
+    const ids = Object.keys(guideNames); sc.forEach((s) => { const g = gid(s); if (!ids.includes(g)) ids.push(g); });
+    const cnt = {}; sc.forEach((s) => { cnt[gid(s)] = (cnt[gid(s)] || 0) + 1; });
+    if (!ids.includes(bdG)) bdG = ids.find((g) => cnt[g]) || ids[0] || "";
+    $("#bd-chips").innerHTML = ids.map((g) => '<button type="button" class="btn s g" data-bg="' + esc(g) + '" aria-pressed="' + (g === bdG) + '">' + esc(guideNames[g] || g) + " (" + (cnt[g] || 0) + ")</button>").join("");
+    const all = sc.filter((s) => gid(s) === bdG), rows = all.filter((s) => !bdQ || String(s.n).toLowerCase().includes(bdQ));
+    $("#bd-list").innerHTML = !accOk ? '<p class="mut">Loading…</p>' : '<h3 class="gh">' + esc(guideNames[bdG] || bdG || "No guides") + ' <span class="mut small">(' + all.length + ")</span></h3>"
+      + (rows.length ? rows.slice(0, bdLim).map((s) => '<div class="req"><div class="who"><b class="cs">' + esc(s.n) + '</b> <span class="mut small">' + (s.best | 0) + "% best · " + (s.xp | 0) + ' XP</span></div><div class="acts"><button class="btn s g" data-del="' + esc(s.user_id) + '" data-guide="' + esc(bdG) + '" data-n="' + esc(s.n) + '">Remove</button></div></div>').join("")
+        + (rows.length > bdLim ? '<button type="button" class="btn s g" data-bmore="1">Show more (' + (rows.length - bdLim) + " left)</button>" : "") : '<p class="mut">' + (all.length ? "No callsign matches." : "No scores yet.") + "</p>");
+  }
+
+  function renderAll() { badges(); renderOverview(); renderRequests(); renderPeople(); renderBoards(); }
+
   async function load() {
-    let acc = [], sc = [];
+    const msg = $("#msg");
     try {
       if (!Object.keys(guideNames).length) await loadGuides();
       [acc, sc] = await Promise.all([
         CSQ.call("/rest/v1/access?select=user_id,email,status,requested_at,decided_at,expires_at&order=requested_at.desc"),
         CSQ.call("/rest/v1/scores?select=user_id,n,xp,best,guide&order=guide.asc,best.desc,xp.desc")
       ]);
-    } catch (e) { last = ""; main.innerHTML = '<div class="card"><p class="err">Could not load: ' + esc(e.message) + "</p></div>"; return; }
+    } catch (e) { last = ""; msg.innerHTML = '<div class="card"><p class="err">Could not load: ' + esc(e.message) + "</p></div>"; return; }
+    msg.innerHTML = "";
+    if (!Array.isArray(acc)) acc = []; if (!Array.isArray(sc)) sc = [];
     const sig = JSON.stringify([acc, sc, acc.map(label)]); // labels carry the time-based parts ("days left", expired)
     if (sig === last) return;
-    last = sig;
-    const pend = acc.filter((r) => r.status === "pending");
-    const rest = acc.filter((r) => r.status !== "pending");
-    const row = (r) => '<div class="req' + (r.user_id === focusId ? " focus" : "") + '" id="r-' + esc(r.user_id) + '"><div class="who"><b>' + esc(r.email) + "</b> " + label(r)
-      + '<div class="mut small">Asked ' + esc(when(r.requested_at)) + (r.expires_at && r.status === "approved" ? " · ends " + esc(when(r.expires_at)) : "") + "</div></div><div class=\"acts\">"
-      + (r.status !== "approved" || Date.parse(r.expires_at) <= Date.now() ? '<button class="btn s" data-a="allow" data-id="' + esc(r.user_id) + '">Allow 30 days</button>' : "")
-      + (r.status === "pending" ? '<button class="btn s g" data-a="deny" data-id="' + esc(r.user_id) + '">Deny</button>' : "")
-      + (r.status === "approved" && Date.parse(r.expires_at) > Date.now() ? '<button class="btn s g" data-a="revoke" data-id="' + esc(r.user_id) + '">Remove access</button>' : "")
-      + "</div></div>";
-    const live = (r) => r.status === "approved" && r.expires_at && Date.parse(r.expires_at) > Date.now();
-    const stats = $("#stats");
-    stats.innerHTML = [["PENDING", pend.length, pend.length ? "hot" : ""], ["ACTIVE", acc.filter(live).length, "act"], ["DENIED", acc.filter((r) => r.status === "denied").length, "den"], ["SCORE ROWS", sc.length, ""]]
-      .map((x) => '<div class="st ' + x[2] + '"><span>' + x[0] + "</span><b>" + (x[1] | 0) + "</b></div>").join("");
-    stats.hidden = false;
-    main.innerHTML = '<div class="card"><span class="kick">Queue</span><h2>Waiting for you (' + pend.length + ")</h2>" + (pend.length ? pend.map(row).join("") : '<p class="mut">No one is waiting.</p>') + "</div>"
-      + '<div class="card"><span class="kick">Roster</span><h2>Everyone else</h2>' + (rest.length ? rest.map(row).join("") : '<p class="mut">No one yet.</p>') + "</div>"
-      + '<div class="card"><span class="kick">Scoreboard</span><h2>Leaderboard rows</h2><p class="mut small">Remove a row if a callsign is rude or fake. The person can pick a new one.</p>'
-      + (sc.length ? boardHtml(sc) : '<p class="mut">No scores yet.</p>') + "</div>";
-    main.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { b.disabled = true; decide(b.dataset.id, b.dataset.a, b.dataset.id === focusId ? focusTok : ""); });
-    main.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
-      if (b.dataset.sure) { b.disabled = true; removeScore(b.dataset.del, b.dataset.guide, b.dataset.n); }
-      else { b.dataset.sure = "1"; b.textContent = "Tap again to remove"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Remove"; } }, 4000); }
-    });
-    const f = focusId && document.getElementById("r-" + focusId); if (f) f.scrollIntoView({ block: "center" });
+    last = sig; accOk = true;
+    renderAll();
+    if (!load.done) { load.done = 1; const f = focusId && document.getElementById("r-" + focusId); if (f) f.scrollIntoView({ block: "center" }); }
   }
+
+  main.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.a || d.oa) { b.disabled = true; decide(d.id, d.a || d.oa, d.id === focusId ? focusTok : ""); }
+    else if (d.del) {
+      if (d.sure) { b.disabled = true; removeScore(d.del, d.guide, d.n); }
+      else { d.sure = "1"; b.textContent = "Tap again to remove"; setTimeout(() => { if (b.isConnected) { delete d.sure; b.textContent = "Remove"; } }, 4000); }
+    }
+    else if (d.pf) { peF = d.pf; pePage = 0; renderPeople(); refocus('[data-pf="' + d.pf + '"]'); }
+    else if (d.pp) { pePage = Math.max(0, pePage + (+d.pp)); renderPeople(); window.scrollTo(0, 0); }
+    else if (d.tg) { peOpen.has(d.tg) ? peOpen.delete(d.tg) : peOpen.add(d.tg); renderPeople(false); refocus('[data-tg="' + d.tg + '"]'); }
+    else if (d.bg) { bdG = d.bg; bdLim = 50; renderBoards(); refocus('[data-bg="' + d.bg + '"]'); }
+    else if (d.bmore) { bdLim += 50; renderBoards(); }
+  });
+  $("#pe-q").addEventListener("input", (e) => { peQ = e.target.value.trim().toLowerCase(); pePage = 0; renderPeople(); });
+  $("#bd-q").addEventListener("input", (e) => { bdQ = e.target.value.trim().toLowerCase(); bdLim = 50; renderBoards(); });
+  $("#tabs").addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("[data-k]"); if (t) go(t.dataset.k); });
+  $("#tabs").addEventListener("keydown", (e) => {
+    const i = KEYS.indexOf(document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : cur), n = KEYS.length;
+    const j = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i + n - 1) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+    if (j < 0) return; e.preventDefault(); go(KEYS[j]); $("#t-" + KEYS[j]).focus();
+  });
+  window.addEventListener("hashchange", () => { const k = fromHash(); if (k && k !== cur) show(k); });
+  const top = $("#totop");
+  window.addEventListener("scroll", () => { top.hidden = window.scrollY < 500; }, { passive: true });
+  top.onclick = () => { window.scrollTo(0, 0); const t = $("#t-" + cur); if (t) t.focus({ preventScroll: true }); };
 
   /* ---------- suggestions inbox (public.suggestions via the owner-only suggestions_inbox() RPC) ---------- */
   const QID = /^(s|ga|gd)\d{1,5}$/;
   const sgBox = $("#sugg");
-  let sg = [], sgFilter = "all", sgSel = new Set(), sgAsk = "", sgSig = "", sgErr = "", sgBusy = false;
+  let sg = [], sgFilter = "all", sgGuide = "", sgSel = new Set(), sgAsk = "", sgSig = "", sgErr = "", sgBusy = false;
   const longWhen = (s) => { const d = new Date(s); return isNaN(d) ? "—" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
   const whereLabel = (g) => g === "hub" ? "Hub" : (guideNames[g] || (GID.test(g) ? g : "unknown"));
   const sgClean = (r) => r && typeof r === "object" && Number.isSafeInteger(r.id) ? {
     id: r.id, at: String(r.created_at || ""), email: String(r.email || ""), guide: String(r.guide || ""), kind: r.kind === "problem" ? "problem" : "idea",
     body: String(r.body || "").slice(0, 1000), qid: QID.test(String(r.qid)) ? String(r.qid) : "", qtext: String(r.qtext || "").slice(0, 500), page: String(r.page || "").slice(0, 40), read: r.read === true } : null;
   const sgIds = (ids) => ids.filter((n) => Number.isSafeInteger(n));
-  const sgVisible = () => sg.filter((x) => sgFilter === "all" || (sgFilter === "unread") === !x.read);
+  const sgBase = () => sg.filter((x) => !sgGuide || x.guide === sgGuide);
+  const sgVisible = () => sgBase().filter((x) => sgFilter === "all" || (sgFilter === "reports" ? x.kind === "problem" : (sgFilter === "unread") === !x.read));
   const missingHint = (e, what) => e && (e.status === 404 || e.code === "PGRST202" || e.code === "PGRST205" || e.code === "42P01")
     ? what + " is not set up in the database yet. Run supabase/migrations/2026-11-18-features.sql in the Supabase SQL Editor, then reload." : "Could not load " + what + ": " + (e && e.message || "error");
 
@@ -116,17 +215,19 @@
   }
 
   function sgRender(focus) {
-    const unread = sg.filter((x) => !x.read).length, vis = sgVisible();
+    const unread = sg.filter((x) => !x.read).length, base = sgBase(), vis = sgVisible();
+    if (sgGuide && !sg.some((x) => x.guide === sgGuide)) sgGuide = "";
     sgSel = new Set([...sgSel].filter((id) => vis.some((x) => x.id === id)));
     const n = sgSel.size, asking = sgAsk === "bulk" && n > 0;
     if (sgAsk === "bulk" && !n) sgAsk = "";
     if (sgAsk.startsWith("one:") && !vis.some((x) => "one:" + x.id === sgAsk)) sgAsk = "";
     const fb = (k, label, c) => '<button type="button" class="btn s g" data-f="' + k + '" aria-pressed="' + (sgFilter === k) + '">' + label + " (" + c + ")</button>";
-    sgBox.hidden = false;
+    const gs = [...new Set(sg.map((x) => x.guide))].sort();
     sgBox.innerHTML = '<div class="card"><span class="kick">Inbox</span><h2 id="sg-h" tabindex="-1">Suggestions<span class="cnt" id="sg-badge"' + (unread ? "" : " hidden") + ">" + unread + " new</span></h2>"
       + '<p class="mut small">Ideas and problem reports sent from the hub and the guides.</p>'
       + (sgErr ? '<p class="err" role="alert">' + esc(sgErr) + '</p><button type="button" class="btn s g" data-retry="1">Try again</button>'
-        : '<div class="filters" role="group" aria-label="Show">' + fb("all", "All", sg.length) + fb("unread", "Unread", unread) + fb("read", "Read", sg.length - unread) + "</div>"
+        : '<div class="filters" role="group" aria-label="Show">' + fb("unread", "Unread", base.filter((x) => !x.read).length) + fb("all", "All", base.length) + fb("reports", "Reports", base.filter((x) => x.kind === "problem").length) + fb("read", "Read", base.filter((x) => x.read).length) + "</div>"
+          + (gs.length > 1 ? '<label class="lab" for="sg-guide">Where from</label><select class="ain" id="sg-guide"><option value="">Everywhere</option>' + gs.map((g) => '<option value="' + esc(g) + '"' + (g === sgGuide ? " selected" : "") + ">" + esc(whereLabel(g)) + "</option>").join("") + "</select>" : "")
           + (vis.length ? '<div class="bulk"><label class="chk"><input type="checkbox" id="sg-all"' + (n && n === vis.length ? " checked" : "") + "> <span>Select all visible</span></label>"
             + '<div class="acts"><button type="button" class="btn s g" data-bulk="read"' + (n ? "" : " disabled") + ">Mark read" + (n ? " (" + n + ")" : "") + '</button><button type="button" class="btn s g" data-bulk="unread"' + (n ? "" : " disabled") + ">Mark unread" + (n ? " (" + n + ")" : "") + "</button>"
             + (asking ? '<span class="ask" role="alert">Delete ' + n + (n === 1 ? " suggestion?" : " suggestions?") + '</span><button type="button" class="btn s" data-yes="bulk">Yes, delete ' + n + '</button><button type="button" class="btn s g" data-no="1">Cancel</button>'
@@ -135,6 +236,7 @@
             : '<p class="mut">' + (sg.length ? "Nothing in this view." : "No suggestions yet.") + "</p>")) + "</div>";
     const all = sgBox.querySelector("#sg-all"); if (all) all.indeterminate = n > 0 && n < vis.length;
     const badge = $("#navcnt"); badge.textContent = unread; badge.hidden = !unread;
+    renderOverview();
     if (focus !== undefined) { const el = (focus && sgBox.querySelector(focus)) || sgBox.querySelector("#sg-h"); if (el) el.focus(); }
   }
 
@@ -146,7 +248,7 @@
     sgErr = "";
     const list = (Array.isArray(rows) ? rows : []).map(sgClean).filter(Boolean);
     const sig = JSON.stringify(list);
-    if (sig === sgSig && !sgBox.hidden) return;
+    if (sig === sgSig) return;
     sgSig = sig; sg = list; sgRender();
   }
 
@@ -173,7 +275,8 @@
 
   sgBox.addEventListener("change", (e) => {
     const t = e.target;
-    if (t.id === "sg-all") { sgSel = t.checked ? new Set(sgVisible().map((x) => x.id)) : new Set(); sgAsk = ""; sgRender("#sg-all"); }
+    if (t.id === "sg-guide") { sgGuide = t.value; sgSel = new Set(); sgAsk = ""; sgRender("#sg-guide"); }
+    else if (t.id === "sg-all") { sgSel = t.checked ? new Set(sgVisible().map((x) => x.id)) : new Set(); sgAsk = ""; sgRender("#sg-all"); }
     else if (t.dataset && t.dataset.sel) { const id = +t.dataset.sel; t.checked ? sgSel.add(id) : sgSel.delete(id); if (sgAsk === "bulk") sgAsk = ""; sgRender('[data-sel="' + id + '"]'); }
   });
   sgBox.addEventListener("click", (e) => {
@@ -224,7 +327,6 @@
     return '<option value="">Choose a guide…</option>' + ids.map((g) => '<option value="' + esc(g) + '">' + esc(guideNames[g] || g) + "</option>").join("");
   }
   function qsShell() {
-    qsBox.hidden = false;
     qsBox.innerHTML = '<div class="card"><span class="kick">Statistics</span><h2 id="qs-h">Quiz stats</h2><p class="mut small">Anonymous right and wrong counts from finished quizzes and tests. Shows questions answered at least 3 times, most missed first.</p>'
       + '<label class="lab" for="qs-guide">Guide</label><select class="ain" id="qs-guide">' + qsOptions() + '</select><div id="qs-out" aria-live="polite"></div></div>';
     $("#qs-guide").onchange = (e) => { qsShowAll = false; qsLoad(e.target.value); };
@@ -260,9 +362,12 @@
   CSQ.onReady = function () {
     $("#bar").hidden = false;
     $("#signout").onclick = CSQ.signOut;
-    $("#gosugg").hidden = !CSQ.isOwner();
-    if (!CSQ.isOwner()) { main.innerHTML = '<div class="card"><h2>Owner only</h2><p class="mut">This page is only for Logan. <a href="./">Go to Study Quest</a>.</p></div>'; return; }
-    load().then(() => { qsShell(); }); sgLoad();
+    if (!CSQ.isOwner()) { $("#msg").innerHTML = '<div class="card"><h2>Owner only</h2><p class="mut">This page is only for Logan. <a href="./">Go to Study Quest</a>.</p></div>'; return; }
+    let mem = ""; try { mem = localStorage.getItem(MEM) || ""; } catch (e) {}
+    const k = focusId ? "requests" : fromHash() || (KEYS.includes(mem) ? mem : "overview"); // the emailed approval link always wins
+    $("#tabs").hidden = false;
+    if (focusId) show(k); else go(k);
+    loadGuides().then(() => { qsShell(); load(); sgLoad(); });
     setInterval(() => { if (!document.hidden) { load(); sgLoad(); } }, 30000);
   };
   CSQ.start();

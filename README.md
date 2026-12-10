@@ -10,6 +10,7 @@ The home page lists one card per class. Each card opens that class's study guide
 |---|---|
 | CS 379 Ethical Hacking & Pen Testing (Test 2) | [/study-quest/cs379-quest/](https://loganmacmanus.github.io/study-quest/cs379-quest/) |
 | CR 370 Origins (Test 3) | [/study-quest/cr370-quest/](https://loganmacmanus.github.io/study-quest/cr370-quest/) |
+| SC 141 Astronomy (Final Exam) | [/study-quest/sc141-final/](https://loganmacmanus.github.io/study-quest/sc141-final/) |
 | SC 141 Astronomy (Test 3) | [/study-quest/sc141-quest/](https://loganmacmanus.github.io/study-quest/sc141-quest/) |
 | MA 224 Discrete Math (Test 3) | [/study-quest/ma224-quest/](https://loganmacmanus.github.io/study-quest/ma224-quest/) |
 | SC 141 Star Quiz | [/study-quest/stars-quest/](https://loganmacmanus.github.io/study-quest/stars-quest/) |

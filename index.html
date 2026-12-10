@@ -48,6 +48,13 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.15;margin-bottom:8px;font-weight
 .gctl button:disabled{opacity:.45;cursor:default}.btn2:focus-visible,.gctl button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .gfin{margin-top:38px;padding-top:18px;border-top:2px dashed var(--bd)}.gsec{font-size:20px;margin:0 0 14px}
 .gdone .gcard{border-style:dashed;box-shadow:none}.gdone .gico{filter:grayscale(.6)}
+/* class folders (hub.js folderCard) */
+.gfold.open{grid-column:1/-1}
+.gfcard{box-shadow:0 10px 30px var(--shadow),7px 7px 0 -1px var(--cardA),7px 7px 0 0 var(--bd)}
+.gfbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:6px}
+.gfbtn::after{content:"";position:absolute;inset:0;border-radius:24px}.gfbtn:focus-visible{outline:none}.gfbtn:focus-visible::after{outline:3px solid var(--ac);outline-offset:-3px}
+.gfbody{margin-top:14px;padding:16px;border:2px dashed var(--bd);border-radius:24px}
+.gwhen{display:inline-block;align-self:flex-start;margin-top:12px;padding:3px 10px;border-radius:99px;background:var(--chip);color:var(--tx);font-size:13px;font-weight:700}
 .gfinchip{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:99px;background:var(--chip);color:var(--tx);font-size:12px;font-weight:800}
 .gcard{position:relative;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;height:100%;text-decoration:none;background:var(--cardA);border:1px solid var(--bd);border-radius:24px;padding:22px 22px 20px;box-shadow:0 10px 30px var(--shadow);animation:slide .5s var(--ease) both;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 .gcard::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--g,var(--carm))}
@@ -123,5 +130,5 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
 </main>
 <footer id="foot" hidden></footer>
 <div id="auth"></div>
-<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=2"></script><script src="hub-music.js?v=1"></script><script src="hub.js?v=15"></script>
+<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=2"></script><script src="hub-music.js?v=1"></script><script src="hub.js?v=16"></script>
 <script src="shared/debug.js?v=1"></script></body></html>
