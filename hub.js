@@ -68,7 +68,7 @@
     }
     return hex(c.map((v) => v + (to - v)));
   }
-  function paint() { document.querySelectorAll(".gcard").forEach((a) => a.style.setProperty("--g", fit(a.dataset.accent, dark()))); }
+  function paint() { document.querySelectorAll(".gcard,.fpanel").forEach((a) => a.style.setProperty("--g", fit(a.dataset.accent, dark()))); }
 
   function applyTheme(t) { if (t) root.dataset.theme = t; else delete root.dataset.theme; paint(); }
 
@@ -267,11 +267,11 @@
     return box;
   }
   function folderCard(u, done) {
-    const isOpen = openList().includes(u.group), li = el("li", "gfold" + (isOpen ? " open" : "")), c = el("div", "gcard gfcard"), pid = "fold-" + u.group;
+    const isOpen = openG === u.group, li = el("li", "gfold"), c = el("div", "gcard gfcard"), pid = "fold-" + u.group;
     c.dataset.accent = u.accent;
     const head = el("div", "ghead"), ico = el("span", "gico", u.icon); ico.setAttribute("aria-hidden", "true");
     const t = el("div"), h = el("h2"), b = el("button", "gfbtn", u.name);
-    b.type = "button"; b.setAttribute("aria-expanded", String(isOpen)); b.setAttribute("aria-controls", pid);
+    b.type = "button"; b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(isOpen)); b.setAttribute("aria-controls", pid);
     h.appendChild(b); t.appendChild(h);
     t.appendChild(el("div", "gtest", u.members.length + " guides: " + u.members.map((g) => g.test || g.name).join(", ")));
     if (done) t.appendChild(el("div", "gfinchip", "✓ Finished"));
@@ -279,19 +279,52 @@
     const nx = u.members.find((g) => g.when);
     if (nx) c.appendChild(el("div", "gwhen", "📅 " + (nx.test ? nx.test + ": " : "") + nx.when));
     const best = Math.max(0, ...u.members.map((g) => { const p = progress(g); return p ? (p.ks ? p.ks.pct : p.pct) : 0; }));
-    const kl = el("div", "gklab"); kl.style.marginTop = "auto"; kl.style.paddingTop = "16px"; kl.append(el("span", "", "Best knowledge studied"), el("span", "", best + "%")); c.appendChild(kl);
+    const kl = el("div", "gklab gfkl"); kl.append(el("span", "", "Best knowledge studied"), el("span", "", best + "%")); c.appendChild(kl);
     const bar = el("div", "bar"), fill = el("i"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", u.name + " best knowledge studied");
     bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(best));
     fill.style.width = best + "%"; bar.appendChild(fill); c.appendChild(bar);
-    c.appendChild(el("div", "gcta", isOpen ? "Close folder ▴" : "Open folder ▾"));
+    const cta = el("div", "gcta gfcta"); cta.append("Open folder ", el("span", "gfarr", "→")); c.appendChild(cta);
     li.appendChild(c);
-    const body = el("div", "gfbody"); body.id = pid; body.hidden = !isOpen; body.setAttribute("role", "group"); body.setAttribute("aria-label", u.name + " guides");
-    if (isOpen) { const ul = el("ul", "glist"); u.members.forEach((g) => ul.appendChild(card(g))); body.appendChild(ul); }
-    li.appendChild(body);
-    const toggle = (on) => { setOpen(u.group, on); draw(); const x = document.querySelector('.gfbtn[aria-controls="' + pid + '"]'); if (x) x.focus(); };
-    b.onclick = () => toggle(!isOpen);
-    if (isOpen) li.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); toggle(false); } });
+    b.onclick = () => openFolder(u.group);
     return li;
+  }
+  /* the open folder: a pop-up panel (bottom sheet on phones) over the hub, so the grid never jumps; one at a time, built outside #guides */
+  let openG = null, restoring = true, lastU = [];
+  function openFolder(grp) { if ($("#fwrap")) return; openG = grp; setOpen(grp, true); syncPanel(lastU, true); paint(); }
+  function closeFolder() {
+    const w = $("#fwrap"), grp = openG; if (!w || w.classList.contains("out")) return;
+    openG = null; setOpen(grp, false);
+    const done = () => { if (!w.isConnected) return; w.remove(); document.documentElement.classList.remove("fopen"); const x = document.querySelector('.gfbtn[aria-controls="fold-' + grp + '"]'); if (x) { x.setAttribute("aria-expanded", "false"); x.focus(); } };
+    w.classList.add("out"); w.querySelector(".fpanel").addEventListener("animationend", done, { once: true }); setTimeout(done, 320);
+  }
+  function syncPanel(U, animate) {
+    lastU = U;
+    const u = openG && U.find((x) => x.group === openG); let w = $("#fwrap");
+    if (!u) { if (openG) { setOpen(openG, false); openG = null; } if (w) { w.remove(); document.documentElement.classList.remove("fopen"); } return; }
+    const fresh = !w;
+    if (fresh) {
+      w = el("div", "fwrap" + (animate ? "" : " still")); w.id = "fwrap";
+      const bk = el("div", "fbk"); bk.onclick = closeFolder;
+      const p = el("section", "fpanel"); p.id = "fold-" + u.group; p.dataset.accent = u.accent; p.setAttribute("role", "dialog"); p.setAttribute("aria-modal", "true"); p.setAttribute("aria-labelledby", "fp-t");
+      const hd = el("div", "fphead"), ico = el("span", "gico", u.icon); ico.setAttribute("aria-hidden", "true");
+      const tt = el("div", "fptt"), h = el("h2", "", u.name); h.id = "fp-t"; h.tabIndex = -1;
+      tt.append(h, el("p", "mut fpsub", u.members.length + " guides · pick one to study"));
+      const x = el("button", "fpx"); x.type = "button"; x.setAttribute("aria-label", "Close folder"); x.textContent = "✕"; x.onclick = closeFolder;
+      hd.append(ico, tt, x); p.appendChild(hd);
+      w.append(bk, p); document.body.appendChild(w);
+      document.documentElement.classList.add("fopen");
+      w.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); closeFolder(); return; }
+        if (e.key !== "Tab") return; // keep the keyboard inside the panel while it is open
+        const f = [...p.querySelectorAll("a[href],button:not([disabled])")]; if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      });
+    }
+    const p = w.querySelector(".fpanel"), old = p.querySelector(".fplist"), ul = el("ul", "glist fplist");
+    u.members.forEach((g) => ul.appendChild(card(g))); if (old) old.replaceWith(ul); else p.appendChild(ul);
+    const fb = document.querySelector('.gfbtn[aria-controls="fold-' + u.group + '"]'); if (fb) fb.setAttribute("aria-expanded", "true");
+    if (fresh) { const a = ul.querySelector("a"); if (a) a.focus({ preventScroll: true }); }
   }
   function draw() {
     const box = $("#guides"), U = units(), l = layout(U), by = {}; U.forEach((u) => { by[u.id] = u; });
@@ -308,7 +341,8 @@
       const h = el("h2", "gsec", "✓ Finished and test taken"); h.id = "finh";
       const sec = el("section", "gfin"); sec.setAttribute("aria-labelledby", "finh"); sec.append(h, list(fin, true)); box.appendChild(sec);
     }
-    paint(); paintStreak();
+    if (restoring) { restoring = false; const o = openList(); openG = U.some((x) => x.group === o[0]) ? o[0] : null; } // a returning student lands where they were
+    syncPanel(U, false); paint(); paintStreak();
   }
   // study progress saved to the account: fetch it once and redraw the cards when something came back
   function syncRemote() {

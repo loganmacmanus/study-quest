@@ -49,11 +49,32 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.15;margin-bottom:8px;font-weight
 .gfin{margin-top:38px;padding-top:18px;border-top:2px dashed var(--bd)}.gsec{font-size:20px;margin:0 0 14px}
 .gdone .gcard{border-style:dashed;box-shadow:none}.gdone .gico{filter:grayscale(.6)}
 /* class folders (hub.js folderCard) */
-.gfold.open{grid-column:1/-1}
-.gfcard{box-shadow:0 10px 30px var(--shadow),7px 7px 0 -1px var(--cardA),7px 7px 0 0 var(--bd)}
+.gcard.gfcard{box-shadow:0 10px 30px var(--shadow),7px 7px 0 -1px var(--cardA),7px 7px 0 0 var(--bd),14px 14px 0 -1px var(--cardA),14px 14px 0 0 var(--bd);margin:0 14px 14px 0;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.gcard.gfcard:hover{transform:translateY(-4px);box-shadow:0 16px 38px var(--shadow),9px 9px 0 -1px var(--cardA),9px 9px 0 0 var(--bd),18px 18px 0 -1px var(--cardA),18px 18px 0 0 var(--bd)}
+.gcard .gfkl{margin-top:auto;padding-top:16px}.gfarr{display:inline-block;transition:transform .3s var(--ease)}.gfcard:hover .gfarr{transform:translateX(4px)}
+/* open folder: pop-up panel, bottom sheet on phones (hub.js syncPanel) */
+html.fopen{overflow:hidden}
+.fwrap{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+.fbk{position:absolute;inset:0;background:rgba(30,16,8,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ffade .25s ease both}
+.fpanel{position:relative;width:min(860px,100%);max-height:min(86vh,900px);overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:28px;padding:0 22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:fin .42s var(--ease) both}
+.fpanel::before{content:"";position:sticky;display:block;top:0;height:6px;margin:0 -22px;background:var(--g,var(--ac));z-index:2}
+.fphead{position:sticky;top:6px;z-index:1;display:flex;align-items:center;gap:14px;padding:16px 0 14px;margin-bottom:6px;background:var(--bg);border-bottom:1px solid var(--bd)}
+.fptt{flex:1;min-width:0}.fptt h2{margin:0;font-size:22px}.fptt h2:focus{outline:none}.fpsub{margin:2px 0 0;font-size:14px}
+.fpx{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--cardA);color:var(--tx);font:700 18px/1 var(--fb);cursor:pointer;transition:transform .25s var(--ease),background .2s}
+.fpx:hover{transform:rotate(90deg)}.fpx:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.fplist{margin-top:14px}.fplist li{animation:fcard .5s var(--spring) .12s both}.fplist li:nth-child(2){animation-delay:.2s}.fplist li:nth-child(n+3){animation-delay:.27s}
+.fwrap.out .fbk{animation:fout .22s ease both}.fwrap.out .fpanel{animation:fgo .22s ease-in both}
+.fwrap.still .fbk,.fwrap.still .fpanel,.fwrap.still .fplist li{animation:none}
+@keyframes ffade{from{opacity:0}to{opacity:1}}@keyframes fout{from{opacity:1}to{opacity:0}}
+@keyframes fin{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes fgo{from{opacity:1;transform:none}to{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes fcard{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-width:600px){.fwrap{align-items:flex-end;padding:0}.fpanel{width:100%;max-height:88vh;border-radius:26px 26px 0 0;border-bottom:0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));animation-name:fup}.fpanel::before{margin:0 -16px}
+ .fphead::before{content:"";position:absolute;left:50%;top:-1px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--bd)}.fphead{padding-top:18px}
+ .fwrap.out .fpanel{animation-name:fdown}}
+@keyframes fup{from{transform:translateY(100%)}to{transform:none}}@keyframes fdown{from{transform:none}to{transform:translateY(100%)}}
 .gfbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:6px}
 .gfbtn::after{content:"";position:absolute;inset:0;border-radius:24px}.gfbtn:focus-visible{outline:none}.gfbtn:focus-visible::after{outline:3px solid var(--ac);outline-offset:-3px}
-.gfbody{margin-top:14px;padding:16px;border:2px dashed var(--bd);border-radius:24px}
 .gwhen{display:inline-block;align-self:flex-start;margin-top:12px;padding:3px 10px;border-radius:99px;background:var(--chip);color:var(--tx);font-size:13px;font-weight:700}
 .gfinchip{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:99px;background:var(--chip);color:var(--tx);font-size:12px;font-weight:800}
 .gcard{position:relative;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;height:100%;text-decoration:none;background:var(--cardA);border:1px solid var(--bd);border-radius:24px;padding:22px 22px 20px;box-shadow:0 10px 30px var(--shadow);animation:slide .5s var(--ease) both;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
@@ -130,5 +151,5 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
 </main>
 <footer id="foot" hidden></footer>
 <div id="auth"></div>
-<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=2"></script><script src="hub-music.js?v=1"></script><script src="hub.js?v=16"></script>
+<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=2"></script><script src="hub-music.js?v=1"></script><script src="hub.js?v=17"></script>
 <script src="shared/debug.js?v=1"></script></body></html>
