@@ -427,7 +427,7 @@ function pgs(){if(PGC)return PGC;const a=Array.isArray(window.PG)?window.PG:[],o
   a.slice(0,12).forEach(p=>{if(!isO(p))return;const id=str(p.id,20);if(!/^[a-z0-9-]{2,20}$/.test(id)||ids.has(id)||(p.kind!=='list'&&p.kind!=='order'))return;ids.add(id);
     const groups=(Array.isArray(p.groups)?p.groups:[]).slice(0,40).map(g=>{g=isO(g)?g:{};const c=typeof g.c==='string'&&Object.prototype.hasOwnProperty.call(CH,g.c)?g.c:'';
       return{h:str(g.h,120),c,rows:(Array.isArray(g.rows)?g.rows:[]).slice(0,200).map(r=>{r=isO(r)?r:{};const s=p.kind==='order'&&typeof r.s==='number'&&r.s>=1&&r.s<=100?r.s:0;return{t:str(r.t,80),d:str(r.d,600),n:str(r.n,300),s}})}});
-    out.push({id,icon:str(p.icon,4),label:str(p.label,16)||id,title:str(p.title,80),intro:str(p.intro,400),kind:p.kind,quiz:p.quiz==='v'?'v':'',groups})});
+    out.push({id,icon:str(p.icon,4),label:str(p.label,16)||id,title:str(p.title,80),intro:str(p.intro,400),kind:p.kind,quiz:p.quiz==='v'?'v':'',typ:p.type===true,groups})});
   return PGC=out}
 const pgBy=id=>pgs().find(p=>p.id===id);
 const nt=(c,i)=>{const s=String(N[c][i]),j=s.indexOf(' — ');return{t:j>0?s.slice(0,j):'Note',d:j>0?s.slice(j+3):s}};
@@ -441,7 +441,22 @@ function pgPage(p){const ord=p.kind==='order';let h='<div class="card"><h2>'+esc
   if(ord){const all=[];p.groups.forEach(g=>g.rows.forEach(r=>{if(r.t)all.push(r)}));const mx=Math.max(1,...all.map(r=>r.s)),sun=/\bsun\b/i.test(p.title+' '+(p.groups[0]?p.groups[0].h:''));
     h+='<div class="card"><div class="mut sq-hint">Scroll sideways to see the whole strip →</div><div class="sq-ord" role="region" tabindex="0" aria-label="'+esc(p.label)+' in order, scrolls sideways"><ol class="sq-os">'+(sun?'<li class="sq-sun"><span class="sq-cw" aria-hidden="true">☀</span><span class="sq-n">Sun</span></li>':'')+all.map((r,i)=>{const px=r.s?Math.round((18+46*Math.sqrt(r.s/mx))*10)/10:30;return '<li><span class="sq-cw"><span class="sq-c" style="width:'+px+'px;height:'+px+'px"><b aria-hidden="true">'+(i+1)+'</b></span></span><span class="sq-n">'+esc(r.t)+'</span></li>'}).join('')+'</ol></div></div>'}
   p.groups.forEach((g,gi)=>{const rs=g.rows.map((r,ri)=>r.t?ri:-1).filter(x=>x>=0);if(!rs.length&&!g.h)return;h+=(g.h?'<h3 class="sq-gh">'+esc(g.h)+(g.c?' '+ctag(g.c):'')+'</h3>':'')+rs.map(ri=>{k++;return pgItem(p,gi,ri,ord?k+'. ':'',false)}).join('')});
+  if(p.typ){const vs=vtRows(p);if(vs.length)h+='<div class="card"><h2>✍️ Write it from memory</h2><div class="mut">Pick one, write it out, then check it. Capital letters and punctuation do not count.</div><label class="lab" for="vtsel">Verse</label><select class="search" id="vtsel">'+vs.map((r,i)=>'<option value="'+i+'"'+(i===vt.i?' selected':'')+'>'+esc(r.t)+'</option>').join('')+'</select><label class="lab" for="vtin">Your answer</label><textarea class="search" id="vtin" rows="4" autocomplete="off" spellcheck="false">'+esc(vt.x)+'</textarea><div class="sq-row"><button type="button" class="btn" id="vtchk">Check</button><button type="button" class="btn g" id="vtshow">Show it</button></div><div id="vtres" aria-live="polite"></div></div>'}
   return h}
+/* write-it-from-memory checker (PG "type": true): word-for-word compare that ignores case and punctuation; LCS marks missing and extra words */
+let vt={i:0,x:''};
+const vtRows=p=>{const a=[];p.groups.forEach(g=>g.rows.forEach(r=>{if(r.t&&r.d)a.push(r)}));return a};
+const vtW=s=>String(s).toLowerCase().replace(/[‘’']/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+function vtCheck(want,got){const a=vtW(want),b=vtW(got),n=a.length,m=b.length,L=[];for(let i=0;i<=n;i++)L.push(new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const miss=[],extra=[];let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&a[i]===b[j]){i++;j++}else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j]))extra.push(b[j++]);else miss.push(i++)}
+  return{ok:!miss.length&&!extra.length&&n>0,n,right:n-miss.length,miss,extra,a}}
+function vtWire(p){const sel=$('#vtsel'),inp=$('#vtin'),res=$('#vtres');if(!p||!sel||!inp||!res)return;const vs=vtRows(p);
+  sel.onchange=()=>{vt.i=+sel.value||0;res.textContent=''};inp.oninput=()=>{vt.x=inp.value.slice(0,2000)};
+  $('#vtshow').onclick=()=>{const r=vs[vt.i]||vs[0];res.innerHTML='<div class="gl"><b>'+esc(r.t)+'</b><div style="margin-top:4px">'+esc(r.d)+'</div></div>'};
+  $('#vtchk').onclick=()=>{const r=vs[vt.i]||vs[0],got=inp.value.slice(0,2000);if(!vtW(got).length){res.innerHTML='<div class="mut" style="margin-top:8px">Write the verse in the box first.</div>';return}
+    const c=vtCheck(r.d,got),ms=new Set(c.miss);if(c.ok){sfx.ok();touchDay();save()}
+    res.innerHTML='<div class="gl"><b>'+(c.ok?'✓ Word for word!':c.right+' of '+c.n+' words in the right place')+'</b>'+(c.ok?'':'<div style="margin-top:6px">'+c.a.map((w,i)=>ms.has(i)?'<mark>'+esc(w)+'</mark>':esc(w)).join(' ')+'</div><div class="mut" style="margin-top:6px;font-size:14px">Highlighted: words you left out or changed.'+(c.extra.length?' Extra words: '+esc(c.extra.slice(0,12).join(', '))+(c.extra.length>12?' …':'')+'.':'')+'</div>')+'</div>'}}
 /* saved tab: every bookmarked note, glossary row, extra-page row and question, grouped by type */
 function savedHTML(){const ks=Object.keys(S.bm),L={n:[],g:[],p:[],q:[]};
   ks.forEach(k=>{let m;if(m=/^n:([A-Za-z0-9]{1,8}):(\d{1,5})$/.exec(k)){if(hasN(m[1],+m[2]))L.n.push([KEYS.indexOf(m[1]),+m[2],m[1]])}else if(m=/^g:(\d{1,5})$/.exec(k)){if(G[+m[1]])L.g.push(+m[1])}else if(m=/^q:((?:s|ga|gd)\d{1,5})$/.exec(k)){if(QBY[m[1]])L.q.push(QBY[m[1]])}else if(m=/^pg:([a-z0-9-]{2,20}):(\d{1,3}):(\d{1,4})$/.exec(k)){const p=pgBy(m[1]),g=p&&p.groups[+m[2]],r=g&&g.rows[+m[3]];if(r&&r.t)L.p.push([pgs().indexOf(p),+m[2],+m[3],p])}});
@@ -504,11 +519,12 @@ function study(){
   else if(sub==='search')h+='<div class="card"><h2>🔍 Search the guide</h2><label class="lab" for="ssearch">Search</label><input class="search" id="ssearch" type="search" placeholder="Words from a note, term, question or answer" value="'+esc(sq)+'" autocomplete="off"></div><div id="sres">'+searchHTML()+'</div>';
   else if(sub.slice(0,3)==='pg:')h+=pgPage(pgBy(sub.slice(3)));
   else{const list=gcards(cur).filter(g=>!gq||(g.t+' '+g.x+' '+g.d).toLowerCase().includes(gq.toLowerCase()));
-    h+='<div class="card"><h2>'+(G.some(g=>g[2])?'Glossary and acronyms':'Glossary')+'</h2><div class="mut">Every term '+(G.some(g=>g[2])?'and acronym ':'')+'from your notes, the book chapters and the class documents. '+G.length+' entries.</div><label class="lab" for="gsearch">Search</label><input class="search" id="gsearch" type="search" placeholder="Type a term, acronym or keyword" value="'+esc(gq)+'" autocomplete="off"></div><div class="mut" style="margin:4px 4px 8px">'+list.length+' shown</div>'
+    h+='<div class="card"><h2>'+(G.some(g=>g[2])?'Glossary and acronyms':'Glossary')+'</h2><div class="mut">Every term '+(G.some(g=>g[2])?'and acronym ':'')+'in this guide. '+G.length+' entries.</div><label class="lab" for="gsearch">Search</label><input class="search" id="gsearch" type="search" placeholder="Type a term, acronym or keyword" value="'+esc(gq)+'" autocomplete="off"></div><div class="mut" style="margin:4px 4px 8px">'+list.length+' shown</div>'
     +list.map(g=>'<div class="gl">'+bmBtn('g:'+g.k.slice(1),'glossary term: '+g.t)+'<b>'+esc(g.t)+'</b>'+(g.x?'<span class="ex">'+esc(g.x)+'</span>':'')+'<span class="tag" style="margin-left:8px">'+esc(chName(g.c))+'</span><div style="margin-top:4px">'+esc(g.d)+'</div></div>').join('')}
   main.innerHTML=h+'</div>';
   main.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{sub=b.dataset.sb;fc=null;if(sub==='gloss')cur='all';else if(cur==='all')cur=KEYS[0];render();const t=main.querySelector('[data-sb="'+sub+'"]');if(t)try{t.focus({preventScroll:true})}catch(x){}});
   {const ss=$('#ssearch');if(ss)ss.oninput=()=>{sq=ss.value;sqn={};$('#sres').innerHTML=searchHTML()}}
+  if(sub.slice(0,3)==='pg:'&&$('#vtsel'))vtWire(pgBy(sub.slice(3)));
   main.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const k=b.dataset.k;if(S.known[k])delete S.known[k];else{S.known[k]=1;touchDay();sfx.ok();addXP(2,e.clientX,e.clientY);badgeToast(chk())}save();render()});
   const gs=$('#gsearch');if(gs)gs.oninput=()=>{gq=gs.value;const p=gs.selectionStart;study();const n=$('#gsearch');n.focus();n.setSelectionRange(p,p)};
   if(sub==='flash'){const fl=()=>{fc.f^=1;$('#fcard').classList.toggle('flip');sfx.click();if(fc.f){const y=cs[fc.o[fc.i%cs.length]];if(y&&!S.fv[y.k]&&Object.keys(S.fv).length<3000)S.fv[y.k]=1;touchDay();save()}saveView()};main.querySelectorAll('.face').forEach(f=>{f.onclick=fl;f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fl()}}});
