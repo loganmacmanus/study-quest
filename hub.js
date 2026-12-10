@@ -242,7 +242,9 @@
     const l = readPrefs().lay, to = {}; // a saved guide id that is now inside a folder counts as that folder
     U.forEach((u) => { to[u.id] = u.id; (u.members || []).forEach((g) => { to[g.id] = u.id; }); });
     const conv = (a) => [...new Set(ids(a).map((i) => to[i]).filter(Boolean))], o = conv(l && l.o), all = U.map((u) => u.id);
-    return { o: o.concat(all.filter((i) => !o.includes(i))), f: conv(l && l.f) }; // a new guide joins at the end
+    const mem = new Set(); U.forEach((u) => (u.members || []).forEach((g) => mem.add(g.id)));
+    // f holds finished cards (guides or whole folders) and finished guides inside a folder (their own ids)
+    return { o: o.concat(all.filter((i) => !o.includes(i))), f: ids(l && l.f).filter((i) => all.includes(i) || mem.has(i)) }; // a new guide joins at the end
   }
   function saveLayout(l) { try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { lay: { o: l.o, f: l.f } }))); } catch (e) {} }
   const openList = () => ids(readPrefs().open);
@@ -273,7 +275,8 @@
     const t = el("div"), h = el("h2"), b = el("button", "gfbtn", u.name);
     b.type = "button"; b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(isOpen)); b.setAttribute("aria-controls", pid);
     h.appendChild(b); t.appendChild(h);
-    t.appendChild(el("div", "gtest", u.members.length + " guides: " + u.members.map((g) => g.test || g.name).join(", ")));
+    const fin = layout(units()).f;
+    t.appendChild(el("div", "gtest", u.members.length + " guides: " + u.members.map((g) => (g.test || g.name) + (fin.includes(g.id) ? " ✓" : "")).join(", ")));
     if (done) t.appendChild(el("div", "gfinchip", "✓ Finished"));
     head.append(ico, t); c.appendChild(head);
     const nx = u.members.find((g) => g.when);
@@ -290,6 +293,12 @@
   }
   /* the open folder: a pop-up panel (bottom sheet on phones) over the hub, so the grid never jumps; one at a time, built outside #guides */
   let openG = null, restoring = true, lastU = [];
+  let justDone = null;
+  function markDone(id) {
+    const l = layout(units()); l.f = l.f.includes(id) ? l.f.filter((x) => x !== id) : l.f.concat(id);
+    saveLayout(l); justDone = id; draw();
+    const b = document.querySelector('.fptog[data-id="' + id + '"]'); if (b) b.focus({ preventScroll: true });
+  }
   function openFolder(grp) { if ($("#fwrap")) return; openG = grp; setOpen(grp, true); syncPanel(lastU, true); paint(); }
   function closeFolder() {
     const w = $("#fwrap"), grp = openG; if (!w || w.classList.contains("out")) return;
@@ -321,8 +330,18 @@
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
       });
     }
-    const p = w.querySelector(".fpanel"), old = p.querySelector(".fplist"), ul = el("ul", "glist fplist");
-    u.members.forEach((g) => ul.appendChild(card(g))); if (old) old.replaceWith(ul); else p.appendChild(ul);
+    const p = w.querySelector(".fpanel"), old = p.querySelector(".fplist"), ul = el("ul", "glist fplist" + (old ? " noanim" : "")), fin = layout(U).f;
+    // not finished first, then finished (dashed, with the chip); each card has its own finished toggle
+    u.members.filter((g) => !fin.includes(g.id)).concat(u.members.filter((g) => fin.includes(g.id))).forEach((g) => {
+      const d = fin.includes(g.id), li = card(g, d), tb = el("button", "btn2 fptog"), sy = el("span", "", d ? "↩ " : "✓ ");
+      sy.setAttribute("aria-hidden", "true"); tb.append(sy, d ? "Not finished" : "Mark finished");
+      tb.type = "button"; tb.dataset.id = g.id; tb.setAttribute("aria-label", (d ? "Not finished: " : "Mark finished: ") + g.name + " " + (g.test || ""));
+      tb.onclick = () => markDone(g.id);
+      if (d) li.classList.add("fpfin"); if (g.id === justDone) li.classList.add("fpjust");
+      li.appendChild(tb); ul.appendChild(li);
+    });
+    justDone = null;
+    if (old) old.replaceWith(ul); else p.appendChild(ul);
     const fb = document.querySelector('.gfbtn[aria-controls="fold-' + u.group + '"]'); if (fb) fb.setAttribute("aria-expanded", "true");
     if (fresh) { const a = ul.querySelector("a"); if (a) a.focus({ preventScroll: true }); }
   }
