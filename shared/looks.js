@@ -51,7 +51,8 @@
     }
     function tick(t) {
       st.raf = requestAnimationFrame(tick);
-      if (t - st.last < 31) return; st.last = Math.max(st.last + 1e3 / 30, t - 17); /* steady 30 fps on any refresh rate (same rule as app.js) */
+      if (window.CSQ_GATE ? !window.CSQ_GATE(st, t) : t - st.last < 31) return; /* 60 fps, 30 when frames get slow (app.js) */
+      if (!window.CSQ_GATE) st.last = Math.max(st.last + 1e3 / 30, t - 17);
       if (window.CSQ_TICK) window.CSQ_TICK(t);
       frame(cx, st, t, false);
     }
@@ -118,7 +119,7 @@
           }
           /* leaves and sparks of light drifting upward */
           for (const m of P) {
-            if (!still) { m.y -= m.vy; m.rot += m.rv; if (m.y < -30) Object.assign(m, mote(false, W, H)); }
+            if (!still) { const k = s.k || 1; m.y -= m.vy * k; m.rot += m.rv * k; if (m.y < -30) Object.assign(m, mote(false, W, H)); }
             const x = m.x + Math.sin(t / 1000 * m.sw + m.ph) * m.amp, al = m.a * (0.6 + 0.4 * Math.sin(t / 700 + m.tw));
             if (m.leaf) {
               cx.save(); cx.translate(x, m.y); cx.rotate(m.rot); cx.fillStyle = "rgba(" + c + "," + al * (dark ? 0.55 : 0.45) + ")";
@@ -252,7 +253,7 @@
           /* chalk symbols drifting up */
           cx.textAlign = "center"; cx.textBaseline = "middle";
           for (const m of P) {
-            if (!still) { m.y -= m.vy; m.x += m.vx; m.rot += m.rv; if (m.y < -50) Object.assign(m, mk(false, W, H)); }
+            if (!still) { const k = s.k || 1; m.y -= m.vy * k; m.x += m.vx * k; m.rot += m.rv * k; if (m.y < -50) Object.assign(m, mk(false, W, H)); }
             const al = m.a * (0.8 + 0.2 * Math.sin(t / 2500 + m.ph)) * (dark ? 0.15 : 0.12);
             cx.save(); cx.translate(m.x, m.y); cx.rotate(m.rot);
             cx.font = "italic " + Math.round(m.sz) + 'px Georgia,"Times New Roman",serif';
@@ -328,7 +329,7 @@
             cx.fillStyle = "rgba(" + c + "," + al * 1.4 + ")";
             for (const e of [tr.pts[0], tr.pts[tr.pts.length - 1]]) { cx.beginPath(); cx.arc(e[0], e[1], 3.2, 0, TAU); cx.fill(); }
             /* the signal pulse */
-            if (!still) { tr.p += tr.v; if (tr.p > 1) tr.p -= 1; }
+            if (!still) { tr.p += tr.v * (s.k || 1); if (tr.p > 1) tr.p -= 1; }
             const [px, py] = at(tr, tr.p * tr.L), gl = cx.createRadialGradient(px, py, 0, px, py, 9);
             gl.addColorStop(0, "rgba(" + c + "," + (dark ? 0.55 : 0.4) * tr.a + ")"); gl.addColorStop(1, "rgba(" + c + ",0)");
             cx.fillStyle = gl; cx.beginPath(); cx.arc(px, py, 9, 0, TAU); cx.fill();

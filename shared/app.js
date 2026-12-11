@@ -237,7 +237,11 @@ function flash(k){const f=$('#flash');f.className='';void f.offsetWidth;f.classN
 function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 function toast(html,ms){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.innerHTML=html;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||3000)}
 
-/* looping CSS animations (logo, icons) step on the background's 30 fps clock: left alone they redraw the page at the screen's full rate, which is slow without a GPU */
+/* looping CSS animations (logo, icons) step on the background's clock: left alone they redraw the page at the screen's full rate, which is slow without a GPU.
+   The clock runs at 60 fps (30 looked choppy on phones and iPads) and drops to 30 fps for good when frames get slow. */
+let fGap=1e3/60,fCost=0,fPrev=0;
+window.CSQ_GATE=(st,t)=>{const d=fPrev?t-fPrev:16;fPrev=t;fCost=fCost*.95+Math.min(d,100)*.05;if(fGap<30&&fCost>24)fGap=1e3/30;
+  if(t-st.last<fGap-2)return false;st.last=Math.max(st.last+fGap,t-17);st.k=st.t0?Math.min(3,(t-st.t0)*.03):1;st.t0=t;return true}; /* st.k: motion per drawn frame, 1 = one 30 fps step */
 const aniT0=new WeakMap();
 window.CSQ_TICK=t=>{if(document.getAnimations)for(const a of document.getAnimations()){if(a.effect.getComputedTiming().iterations!==Infinity)continue;if(!aniT0.has(a)){a.pause();aniT0.set(a,t-(a.currentTime||0))}a.currentTime=t-aniT0.get(a)}};
 
@@ -245,27 +249,27 @@ window.CSQ_TICK=t=>{if(document.getAnimations)for(const a of document.getAnimati
 (function bg(){
   const cv=$('#bg');if(LK&&LK.bg){LK.bg(cv);return}
   const cx=cv.getContext&&cv.getContext('2d');if(!cx)return;
-  let W=0,H=0,dpr=1,N=[],P=[],last=0,raf=0;
+  let W=0,H=0,dpr=1,N=[],P=[],raf=0;const gs={last:0,k:1};
   function size(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);const n=Math.max(22,Math.min(60,Math.round(W*H/26000)));N=[];for(let i=0;i<n;i++)N.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.22,vy:(Math.random()-.5)*.22})}
   let colC=null;const col=()=>{if(colC===null)colC=getComputedStyle(document.documentElement).getPropertyValue('--net').trim()||'34,211,238';return colC}; /* read once, again only after a theme change */
   try{new MutationObserver(()=>{colC=null}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style','class']})}catch(e){}
   function draw(t){
-    raf=requestAnimationFrame(draw);if(t-last<31)return;last=Math.max(last+1e3/30,t-17); /* steady 30 fps on any refresh rate: "wait 33 ms" became 25 fps on 75 Hz screens */if(!reduce())CSQ_TICK(t);
+    raf=requestAnimationFrame(draw);if(!CSQ_GATE(gs,t))return;if(!reduce())CSQ_TICK(t);
     const c=col(),dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
     cx.clearRect(0,0,W,H);
     const g=cx.createRadialGradient(W*.15+Math.sin(t/9000)*60,-40,0,W*.15,-40,Math.max(W,H)*.8);g.addColorStop(0,'rgba('+c+','+(dark?.16:.12)+')');g.addColorStop(1,'rgba('+c+',0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
     const g2=cx.createRadialGradient(W*.95,H*.9+Math.cos(t/11000)*50,0,W*.95,H*.9,Math.max(W,H)*.6);g2.addColorStop(0,'rgba(37,99,235,'+(dark?.14:.08)+')');g2.addColorStop(1,'rgba(37,99,235,0)');cx.fillStyle=g2;cx.fillRect(0,0,W,H);
     const L=Math.min(150,Math.max(100,W/8));
-    for(const a of N){a.x+=a.vx;a.y+=a.vy;if(a.x<-10)a.x=W+10;else if(a.x>W+10)a.x=-10;if(a.y<-10)a.y=H+10;else if(a.y>H+10)a.y=-10}
+    for(const a of N){a.x+=a.vx*gs.k;a.y+=a.vy*gs.k;if(a.x<-10)a.x=W+10;else if(a.x>W+10)a.x=-10;if(a.y<-10)a.y=H+10;else if(a.y>H+10)a.y=-10}
     cx.lineWidth=1;
     /* lines are grouped into 16 strength levels and drawn as 16 paths (instead of one stroke per line); dots as one path */
     const LV=16,paths=[];for(let k=0;k<LV;k++)paths.push(new Path2D());const dots=new Path2D();
     for(let i=0;i<N.length;i++){const a=N[i];for(let j=i+1;j<N.length;j++){const b=N[j],dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;if(d<L*L){const k=Math.min(LV-1,Math.floor((1-Math.sqrt(d)/L)*LV));paths[k].moveTo(a.x,a.y);paths[k].lineTo(b.x,b.y);
-      if(Math.random()<.0009&&P.length<14)P.push({a,b,p:0,s:.012+Math.random()*.01})}}
+      if(Math.random()<.0009*gs.k&&P.length<14)P.push({a,b,p:0,s:.012+Math.random()*.01})}}
       dots.moveTo(a.x+1.8,a.y);dots.arc(a.x,a.y,1.8,0,6.283)}
     for(let k=0;k<LV;k++){cx.strokeStyle='rgba('+c+','+((k+.5)/LV*(dark?.4:.3)).toFixed(3)+')';cx.stroke(paths[k])}
     cx.fillStyle='rgba('+c+','+(dark?.7:.5)+')';cx.fill(dots);
-    for(let i=P.length-1;i>=0;i--){const q=P[i];q.p+=q.s;if(q.p>=1){P.splice(i,1);continue}const x=q.a.x+(q.b.x-q.a.x)*q.p,y=q.a.y+(q.b.y-q.a.y)*q.p;cx.fillStyle='rgba('+c+',.95)';cx.shadowColor='rgba('+c+',1)';cx.shadowBlur=10;cx.beginPath();cx.arc(x,y,2.6,0,6.283);cx.fill();cx.shadowBlur=0}
+    for(let i=P.length-1;i>=0;i--){const q=P[i];q.p+=q.s*gs.k;if(q.p>=1){P.splice(i,1);continue}const x=q.a.x+(q.b.x-q.a.x)*q.p,y=q.a.y+(q.b.y-q.a.y)*q.p;cx.fillStyle='rgba('+c+',.95)';cx.shadowColor='rgba('+c+',1)';cx.shadowBlur=10;cx.beginPath();cx.arc(x,y,2.6,0,6.283);cx.fill();cx.shadowBlur=0}
   }
   size();addEventListener('resize',()=>{size()});
   if(reduce()){draw(1000);cancelAnimationFrame(raf)}else raf=requestAnimationFrame(draw);
