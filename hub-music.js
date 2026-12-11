@@ -99,7 +99,15 @@
   const wanted = () => { const p = prefs(); return p.hubmus && !p.mute; };
   function sync() { if (armed && gestured && wanted() && !document.hidden) start(); else stop(); }
 
-  const gest = () => { gestured = true; ["pointerdown", "keydown", "touchend", "click"].forEach((t) => removeEventListener(t, gest, true)); sync(); };
+  // Creating the AudioContext blocks the page for a moment, so it starts after the tap's own animation (the folder pop-up), not inside it.
+  // Browsers that still hold it suspended (iOS) get resume() on the next tap; listeners go once audio is running.
+  let gt = 0;
+  const unhook = () => ["pointerdown", "keydown", "touchend", "click"].forEach((t) => removeEventListener(t, gest, true));
+  const gest = () => {
+    gestured = true;
+    if (ctx) { if (ctx.state === "running") unhook(); else if (on) { try { ctx.resume(); } catch (e) { /* no audio device */ } } return; }
+    clearTimeout(gt); gt = setTimeout(sync, 700);
+  };
   ["pointerdown", "keydown", "touchend", "click"].forEach((t) => addEventListener(t, gest, { capture: true, passive: true }));
   addEventListener("sq-prefs", sync);
   addEventListener("storage", (e) => { if (e.key === "sq_prefs" || e.key === null) sync(); });

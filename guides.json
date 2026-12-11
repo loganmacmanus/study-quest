@@ -1,5 +1,17 @@
 [
   {
+    "id": "cs379-final",
+    "name": "CS 379 Ethical Hacking",
+    "test": "Final Exam",
+    "icon": "🛡",
+    "accent": "#2f6fd6",
+    "questions": 674,
+    "cards": 537,
+    "storageKey": "cs379f_q",
+    "legacyKeys": [],
+    "group": "cs379"
+  },
+  {
     "id": "cs379",
     "folder": "cs379-quest",
     "name": "CS 379 Ethical Hacking",
@@ -11,7 +23,8 @@
     "storageKey": "cs379q3",
     "legacyKeys": [
       "cs379q"
-    ]
+    ],
+    "group": "cs379"
   },
   {
     "id": "cr370",
@@ -32,8 +45,8 @@
     "test": "Final Exam",
     "icon": "🪐",
     "accent": "#5b4fd6",
-    "questions": 589,
-    "cards": 510,
+    "questions": 627,
+    "cards": 547,
     "storageKey": "sc141f_q",
     "legacyKeys": [],
     "look": "cosmos",

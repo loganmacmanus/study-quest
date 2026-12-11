@@ -55,14 +55,16 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.15;margin-bottom:8px;font-weight
 /* open folder: pop-up panel, bottom sheet on phones (hub.js syncPanel) */
 html.fopen{overflow:hidden}
 .fwrap{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
-.fbk{position:absolute;inset:0;background:rgba(30,16,8,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ffade .25s ease both}
-.fpanel{position:relative;width:min(860px,100%);max-height:min(86vh,900px);overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:28px;padding:0 22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:fin .42s var(--ease) both}
+/* no backdrop blur: re-blurring the drifting background every frame made the open animation drop frames */
+.fbk{position:absolute;inset:0;background:rgba(30,16,8,.62);animation:ffade .25s ease both}
+@media(min-width:601px){html{scrollbar-gutter:stable}}html.fopen body::before{animation-play-state:paused}
+.fpanel{position:relative;width:min(860px,100%);max-height:min(86vh,900px);overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:28px;padding:0 22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.3);will-change:transform,opacity;animation:fin .38s var(--ease) both}
 .fpanel::before{content:"";position:sticky;display:block;top:0;height:6px;margin:0 -22px;background:var(--g,var(--ac));z-index:2}
 .fphead{position:sticky;top:6px;z-index:1;display:flex;align-items:center;gap:14px;padding:16px 0 14px;margin-bottom:6px;background:var(--bg);border-bottom:1px solid var(--bd)}
 .fptt{flex:1;min-width:0}.fptt h2{margin:0;font-size:22px}.fptt h2:focus{outline:none}.fpsub{margin:2px 0 0;font-size:14px}
 .fpx{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--cardA);color:var(--tx);font:700 18px/1 var(--fb);cursor:pointer;transition:transform .25s var(--ease),background .2s}
 .fpx:hover{transform:rotate(90deg)}.fpx:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.fplist{margin-top:14px}.fplist li{animation:fcard .5s var(--spring) .12s both}.fplist li:nth-child(2){animation-delay:.2s}.fplist li:nth-child(n+3){animation-delay:.27s}
+.fplist{margin-top:14px}.fplist li{animation:fcard .4s var(--ease) .1s both}.fplist li:nth-child(2){animation-delay:.2s}.fplist li:nth-child(n+3){animation-delay:.27s}
 .fwrap.out .fbk{animation:fout .22s ease both}.fwrap.out .fpanel{animation:fgo .22s ease-in both}
 .fplist.noanim li{animation:none}.fplist li.fpjust{animation:fcard .45s var(--spring) both}
 .fptog{align-self:flex-start;margin-top:10px}.fptog:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
@@ -71,7 +73,7 @@ html.fopen{overflow:hidden}
 @keyframes ffade{from{opacity:0}to{opacity:1}}@keyframes fout{from{opacity:1}to{opacity:0}}
 @keyframes fin{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes fgo{from{opacity:1;transform:none}to{opacity:0;transform:translateY(16px) scale(.97)}}
-@keyframes fcard{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fcard{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-width:600px){.fwrap{align-items:flex-end;padding:0}.fpanel{width:100%;max-height:88vh;border-radius:26px 26px 0 0;border-bottom:0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));animation-name:fup}.fpanel::before{margin:0 -16px}
  .fphead::before{content:"";position:absolute;left:50%;top:-1px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--bd)}.fphead{padding-top:18px}
  .fwrap.out .fpanel{animation-name:fdown}}
@@ -110,6 +112,8 @@ a.ib{text-decoration:none;position:relative}
 #foot a,#foot button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-height:36px;margin:0;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--mut);font:400 13px/1 var(--fb);text-decoration:underline;text-align:center;vertical-align:baseline;-webkit-appearance:none;appearance:none}
 #foot a:hover,#foot button:hover{color:var(--tx)}
 #foot .cp{flex:0 0 100%;text-align:center;font-size:12px;line-height:1.3;color:var(--mut);padding:0 0 2px}
+/* four header buttons since the color picker: on the narrowest phones the book icon goes so the name still fits */
+@media(max-width:359px){.brand svg{display:none}.brand{font-size:16px}}
 @media(max-width:400px){#foot{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));gap:0 2px}#foot a,#foot button{padding:0 5px}#hud .row{gap:6px}.ib{width:40px;height:40px}.brand{font-size:17px;gap:7px}.brand svg{width:28px;height:28px}}
 /* sign-in card (web.js markup, brown look) */
 :root{padding-top:env(safe-area-inset-top,0px)}
@@ -136,6 +140,17 @@ a.ib{text-decoration:none;position:relative}
 @keyframes popin{0%{opacity:0;transform:scale(.94) translateY(6px)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html:not(.sq-anim-on) *,html:not(.sq-anim-on) *::before,html:not(.sq-anim-on) *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html:not(.sq-anim-on) body::before,html:not(.sq-anim-on) #auth::before{animation:none;will-change:auto}html:not(.sq-anim-on) .spin{animation-duration:1.5s!important;animation-iteration-count:infinite!important}}
 html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html.sq-anim-off body::before,html.sq-anim-off #auth::before{animation:none;will-change:auto}html.sq-anim-off .spin{animation-duration:1.5s!important;animation-iteration-count:infinite!important}
+/* theme / colors pop-up (hub.js openPal) */
+#palpop{position:fixed;z-index:75;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
+#palpop h3{font-size:13px;margin:0 0 8px;letter-spacing:.08em;color:var(--mut)}
+#palpop .pmode{display:flex;gap:6px;margin-bottom:12px}
+#palpop .pm,#palpop .prst{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--cardA);color:var(--tx);font:700 14px/1.2 var(--fb)}
+#palpop .pm[aria-pressed=true]{background:var(--ac);color:var(--bt);border-color:var(--ac)}
+#palpop .sw{display:grid;grid-template-columns:repeat(4,44px);gap:8px;margin-bottom:12px}
+#palpop .psw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;transition:transform .3s var(--spring),border-color .2s}
+#palpop .psw[aria-pressed=true]{border-color:var(--tx)}
+#palpop .psw:hover{transform:scale(1.1)}
+#palpop .prst{width:100%}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M32 18C26 13 16 12 8 14v32c8-2 18-1 24 4 6-5 16-6 24-4V14c-8-2-18-1-24 4Z%22 fill=%22%23b5702f%22/%3E%3C/svg%3E"></head><body>
 <a class="skip" href="#main">Skip to the guides</a>
@@ -144,6 +159,7 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
  <span class="sp"></span>
  <a class="ib" id="bell" href="updates.html" aria-label="Updates">🔔<span class="bdot" id="bdot" hidden></span></a>
  <button class="ib" id="hmus" type="button" aria-label="Hub music" aria-pressed="true">🎵</button>
+ <button class="ib" id="pal" type="button" aria-label="Theme and colors" aria-haspopup="dialog" aria-expanded="false">🎨</button>
  <button class="ib" id="thm" type="button" aria-label="Switch light or dark mode"><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg></button>
 </div></header>
 <main id="main" hidden>
@@ -154,5 +170,5 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
 </main>
 <footer id="foot" hidden></footer>
 <div id="auth"></div>
-<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=2"></script><script src="hub-music.js?v=1"></script><script src="hub.js?v=18"></script>
+<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=2"></script><script src="hub-music.js?v=2"></script><script src="hub.js?v=19"></script>
 <script src="shared/debug.js?v=1"></script></body></html>

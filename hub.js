@@ -46,6 +46,7 @@
   function savedTheme(guides) {
     const p = readPrefs();
     if (p.theme === "light" || p.theme === "dark") return p.theme;
+    if (p.theme === "auto") return null;
     for (const g of guides || []) { const s = readState(g); if (s && (s.theme === "light" || s.theme === "dark")) return s.theme; }
     return null; // follow the system setting
   }
@@ -57,10 +58,10 @@
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   function fit(accent, isDark) {
-    const bgs = isDark ? [[42, 28, 19], [61, 42, 27]] : [[255, 250, 242], [236, 220, 195]];
+    const bgs = CUR ? CUR.bgs : isDark ? [[42, 28, 19], [61, 42, 27]] : [[255, 250, 242], [236, 220, 195]];
     const to = isDark ? 255 : 0;
-    // warm the guide colour slightly toward caramel so every card harmonizes with the brown theme, while keeping its hue
-    const car = isDark ? [224, 165, 96] : [181, 112, 47];
+    // warm the guide colour slightly toward the theme accent (caramel for the default brown) so every card harmonizes, while keeping its hue
+    const car = CUR ? CUR.car : isDark ? [224, 165, 96] : [181, 112, 47];
     let c = rgb(accent).map((v, i) => (v * 0.8 + car[i] * 0.2));
     for (let t = 0; t <= 20; t++) {
       const m = c.map((v) => v + (to - v) * (t * .05));
@@ -68,9 +69,27 @@
     }
     return hex(c.map((v) => v + (to - v)));
   }
-  function paint() { document.querySelectorAll(".gcard,.fpanel").forEach((a) => a.style.setProperty("--g", fit(a.dataset.accent, dark()))); }
+  function paint(scope) { (scope || document).querySelectorAll(".gcard,.fpanel").forEach((a) => a.style.setProperty("--g", fit(a.dataset.accent, dark()))); }
 
-  function applyTheme(t) { if (t) root.dataset.theme = t; else delete root.dataset.theme; paint(); }
+  /* ---------- color theme (mirrors the guides' PAL/accent in shared/app.js); the default brown is the CSS in index.html and sets nothing ---------- */
+  const PAL = [["brown", "Brown (default)", null], ["cyber", "Cyber cyan", 190], ["blue", "Ocean blue", 218], ["violet", "Violet", 265], ["rose", "Neon pink", 325], ["red", "Crimson", 352], ["amber", "Amber", 36], ["green", "Emerald", 150]];
+  const PROPS = ["--bg", "--bg2", "--card", "--cardA", "--tx", "--mut", "--ac", "--ac2", "--bt", "--bd", "--shadow", "--blob1", "--blob2", "--blob3", "--chip", "--carm", "--track"];
+  let CUR = null; // {bgs, car} for the chosen color, null for the brown default
+  function hsl2rgb(h, s, l) { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)].map((x) => x * 255); }
+  const metaTC = () => document.querySelector('meta[name="theme-color"]');
+  const META0 = metaTC() ? metaTC().getAttribute("content") : "#1c120c";
+  function accId() { const a = readPrefs().acc; return PAL.some((x) => x[0] === a) ? a : "brown"; } // a corrupt value falls back to the default
+  function applyAcc() {
+    const st = root.style, p = PAL.find((x) => x[0] === accId()), m = metaTC();
+    if (!p[2]) { CUR = null; PROPS.forEach((k) => st.removeProperty(k)); if (m) m.setAttribute("content", META0); return; }
+    const h = p[2], h2 = (h + 28) % 360, d = dark();
+    const v = d ? { "--bg": `hsl(${h} 45% 7%)`, "--bg2": `hsl(${h} 42% 10%)`, "--card": `hsl(${h} 40% 12%)`, "--cardA": `hsl(${h} 40% 12% / .94)`, "--tx": `hsl(${h} 40% 95%)`, "--mut": `hsl(${h} 22% 72%)`, "--ac": `hsl(${h} 85% 68%)`, "--ac2": `hsl(${h2} 85% 72%)`, "--bt": `hsl(${h} 60% 8%)`, "--bd": `hsl(${h} 35% 24%)`, "--shadow": "rgba(0,0,0,.4)", "--blob1": `hsl(${h} 70% 45% / .3)`, "--blob2": `hsl(${h2} 60% 35% / .36)`, "--blob3": `hsl(${h} 80% 60% / .12)`, "--chip": `hsl(${h} 85% 68% / .16)`, "--carm": `hsl(${h} 85% 68%)`, "--track": `hsl(${h} 30% 20%)` }
+      : { "--bg": `hsl(${h} 45% 95%)`, "--bg2": `hsl(${h} 40% 90%)`, "--card": `hsl(${h} 60% 99%)`, "--cardA": `hsl(${h} 60% 99% / .94)`, "--tx": `hsl(${h} 50% 12%)`, "--mut": `hsl(${h} 20% 33%)`, "--ac": `hsl(${h} 80% 26%)`, "--ac2": `hsl(${h2} 75% ${p[0] === "amber" || p[0] === "green" ? 22 : 28}%)`, "--bt": `hsl(${h} 60% 99%)`, "--bd": `hsl(${h} 30% 84%)`, "--shadow": `hsl(${h} 50% 20% / .14)`, "--blob1": `hsl(${h} 75% 62% / .34)`, "--blob2": `hsl(${h2} 70% 78% / .5)`, "--blob3": `hsl(${h} 60% 50% / .2)`, "--chip": `hsl(${h} 80% 40% / .15)`, "--carm": `hsl(${h} 80% 34%)`, "--track": `hsl(${h} 35% 85%)` };
+    for (const k in v) st.setProperty(k, v[k]);
+    CUR = { bgs: d ? [hsl2rgb(h, 40, 12), hsl2rgb(h, 30, 20)] : [hsl2rgb(h, 60, 99), hsl2rgb(h, 35, 85)], car: hsl2rgb(h, 80, d ? 68 : 26) };
+    if (m) m.setAttribute("content", d ? `hsl(${h} 45% 7%)` : `hsl(${h} 45% 95%)`);
+  }
+  function applyTheme(t) { if (t) root.dataset.theme = t; else delete root.dataset.theme; applyAcc(); paint(); }
 
   /* ---------- guides.json ---------- */
   const str = (v, max) => typeof v === "string" && v.length > 0 && v.length <= max;
@@ -299,7 +318,7 @@
     saveLayout(l); justDone = id; draw();
     const b = document.querySelector('.fptog[data-id="' + id + '"]'); if (b) b.focus({ preventScroll: true });
   }
-  function openFolder(grp) { if ($("#fwrap")) return; openG = grp; setOpen(grp, true); syncPanel(lastU, true); paint(); }
+  function openFolder(grp) { if ($("#fwrap")) return; openG = grp; setOpen(grp, true); syncPanel(lastU, true); paint($("#fwrap")); }
   function closeFolder() {
     const w = $("#fwrap"), grp = openG; if (!w || w.classList.contains("out")) return;
     openG = null; setOpen(grp, false);
@@ -408,7 +427,45 @@
     try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { theme: next }))); } catch (e) {}
     applyTheme(next);
   };
-  if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); const h = () => paint(); mq.addEventListener ? mq.addEventListener("change", h) : mq.addListener && mq.addListener(h); }
+  /* Theme / Colors pop-up (same idea as the guides' #palpop) */
+  function savePref(o) { try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), o))); } catch (e) {} }
+  const modeNow = () => { const t = readPrefs().theme; return t === "light" || t === "dark" ? t : "auto"; };
+  function openPal() {
+    const b = $("#pal"); let p = $("#palpop");
+    if (p) { closePal(); return; }
+    p = document.createElement("div"); p.id = "palpop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Theme and colors");
+    const mk = (cls, txt, label) => { const x = document.createElement("button"); x.type = "button"; x.className = cls; if (txt) x.textContent = txt; if (label) x.setAttribute("aria-label", label); return x; };
+    const h3 = (t) => { const x = document.createElement("h3"); x.textContent = t; return x; };
+    const md = document.createElement("div"); md.className = "pmode";
+    [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].forEach((m) => { const x = mk("pm", m[1]); x.dataset.m = m[0]; md.appendChild(x); });
+    const sw = document.createElement("div"); sw.className = "sw";
+    PAL.forEach((c) => { const x = mk("psw", "", c[1]); x.dataset.a = c[0]; x.title = c[1]; x.style.background = c[2] ? `linear-gradient(135deg,hsl(${c[2]} 85% 55%),hsl(${(c[2] + 28) % 360} 85% 62%))` : "linear-gradient(135deg,#8a4c1c,#e8ae6a)"; sw.appendChild(x); });
+    const rs = mk("prst", "Reset to default");
+    p.append(h3("MODE"), md, h3("COLOR THEME"), sw, rs);
+    const sync = () => { p.querySelectorAll(".pm").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.m === modeNow()))); p.querySelectorAll(".psw").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.a === accId()))); };
+    sync();
+    p.onclick = (e) => {
+      const x = e.target.closest("button"); if (!x) return;
+      if (x.classList.contains("pm")) { savePref({ theme: x.dataset.m }); applyTheme(x.dataset.m === "auto" ? null : x.dataset.m); }
+      else if (x.classList.contains("psw")) { savePref({ acc: x.dataset.a }); applyAcc(); paint(); }
+      else if (x === rs) { savePref({ theme: "auto", acc: "brown" }); applyTheme(null); }
+      sync();
+    };
+    document.body.appendChild(p); b.setAttribute("aria-expanded", "true");
+    const r = b.getBoundingClientRect(), pw = p.offsetWidth, vw = root.clientWidth;
+    p.style.top = (r.bottom + 8) + "px"; p.style.left = Math.max(16, Math.min(vw - pw - 16, r.right - pw)) + "px";
+    p.querySelector(".pm[aria-pressed=true]").focus();
+    setTimeout(() => document.addEventListener("pointerdown", outPal), 0);
+    document.addEventListener("keydown", keyPal);
+  }
+  function closePal(back) {
+    const p = $("#palpop"); if (p) p.remove(); const b = $("#pal"); b.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outPal); document.removeEventListener("keydown", keyPal); if (back) b.focus();
+  }
+  const outPal = (e) => { const p = $("#palpop"); if (p && !p.contains(e.target) && !$("#pal").contains(e.target)) closePal(); };
+  const keyPal = (e) => { if (e.key === "Escape") closePal(true); };
+  $("#pal").onclick = openPal;
+  if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); const h = () => { applyAcc(); paint(); }; mq.addEventListener ? mq.addEventListener("change", h) : mq.addListener && mq.addListener(h); }
 
   const CSQ = window.CSQ;
   if (!CSQ) { $("#guides").textContent = "Sign-in failed to load."; $("#main").hidden = false; return; }
