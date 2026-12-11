@@ -189,7 +189,7 @@
   /* ---------- suggestions inbox (public.suggestions via the owner-only suggestions_inbox() RPC) ---------- */
   const QID = /^(s|ga|gd)\d{1,5}$/;
   const sgBox = $("#sugg");
-  let sg = [], sgFilter = "all", sgGuide = "", sgSel = new Set(), sgAsk = "", sgSig = "", sgErr = "", sgBusy = false;
+  let sg = [], sgFilter = "all", sgGuide = "", sgSel = new Set(), sgAsk = "", sgSig = "", sgErr = "", sgBusy = false, sgNote = "", sgFall = "";
   const longWhen = (s) => { const d = new Date(s); return isNaN(d) ? "—" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
   const whereLabel = (g) => g === "hub" ? "Hub" : (guideNames[g] || (GID.test(g) ? g : "unknown"));
   const sgClean = (r) => r && typeof r === "object" && Number.isSafeInteger(r.id) ? {
@@ -200,6 +200,28 @@
   const sgVisible = () => sgBase().filter((x) => sgFilter === "all" || (sgFilter === "reports" ? x.kind === "problem" : (sgFilter === "unread") === !x.read));
   const missingHint = (e, what) => e && (e.status === 404 || e.code === "PGRST202" || e.code === "PGRST205" || e.code === "42P01")
     ? what + " is not set up in the database yet. Run supabase/migrations/2026-11-18-features.sql in the Supabase SQL Editor, then reload." : "Could not load " + what + ": " + (e && e.message || "error");
+
+  // plain-text digest for pasting into a chat with Claude: no names, emails or user ids
+  function sgDigest(rows) {
+    const day = (s) => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+    const out = ["Study Quest feedback (" + rows.length + " item" + (rows.length === 1 ? "" : "s") + ", copied " + new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + ")",
+      "Please fix what each item asks. Question ids: s<n> = STATIC row n of content/<guide>.json; ga<n>/gd<n> = glossary row n (n counts from 0).", ""];
+    rows.forEach((x, i) => {
+      out.push((i + 1) + ". [" + (x.guide || "unknown") + "] " + (x.kind === "problem" ? "problem" : "idea") + (x.qid ? " · question " + x.qid : "") + (x.page ? ' · page "' + x.page + '"' : "") + (day(x.at) ? " · " + day(x.at) : ""));
+      if (x.qtext) out.push("   Q: " + x.qtext.replace(/\s+/g, " "));
+      out.push("   Feedback: " + x.body.replace(/\s*\n\s*/g, " "));
+    });
+    return out.join("\n");
+  }
+  async function sgCopy() {
+    const rows = (sgSel.size ? sgVisible().filter((x) => sgSel.has(x.id)) : sgVisible());
+    if (!rows.length) return;
+    const text = sgDigest(rows); sgFall = "";
+    try { await navigator.clipboard.writeText(text); sgNote = "Copied " + rows.length + (rows.length === 1 ? " item" : " items"); }
+    catch (e) { sgFall = text; sgNote = "Could not copy automatically. Select the text below and copy it."; }
+    sgRender(sgFall ? "#sg-fall" : '[data-copy]');
+    if (sgFall) { const t = sgBox.querySelector("#sg-fall"); if (t) t.select(); }
+  }
 
   function sgItem(x) {
     const asking = sgAsk === "one:" + x.id;
@@ -228,7 +250,10 @@
       + (sgErr ? '<p class="err" role="alert">' + esc(sgErr) + '</p><button type="button" class="btn s g" data-retry="1">Try again</button>'
         : '<div class="filters" role="group" aria-label="Show">' + fb("unread", "Unread", base.filter((x) => !x.read).length) + fb("all", "All", base.length) + fb("reports", "Reports", base.filter((x) => x.kind === "problem").length) + fb("read", "Read", base.filter((x) => x.read).length) + "</div>"
           + (gs.length > 1 ? '<label class="lab" for="sg-guide">Where from</label><select class="ain" id="sg-guide"><option value="">Everywhere</option>' + gs.map((g) => '<option value="' + esc(g) + '"' + (g === sgGuide ? " selected" : "") + ">" + esc(whereLabel(g)) + "</option>").join("") + "</select>" : "")
-          + (vis.length ? '<div class="bulk"><label class="chk"><input type="checkbox" id="sg-all"' + (n && n === vis.length ? " checked" : "") + "> <span>Select all visible</span></label>"
+          + (vis.length ? '<div class="acts"><button type="button" class="btn s g" data-copy="1">&#128203; Copy for Claude</button></div>'
+            + '<p class="mut small" id="sg-note" role="status" aria-live="polite">' + esc(sgNote) + "</p>"
+            + (sgFall ? '<textarea id="sg-fall" class="ain" readonly rows="8" aria-label="Feedback text to copy">' + esc(sgFall) + "</textarea>" : "")
+            + '<div class="bulk"><label class="chk"><input type="checkbox" id="sg-all"' + (n && n === vis.length ? " checked" : "") + "> <span>Select all visible</span></label>"
             + '<div class="acts"><button type="button" class="btn s g" data-bulk="read"' + (n ? "" : " disabled") + ">Mark read" + (n ? " (" + n + ")" : "") + '</button><button type="button" class="btn s g" data-bulk="unread"' + (n ? "" : " disabled") + ">Mark unread" + (n ? " (" + n + ")" : "") + "</button>"
             + (asking ? '<span class="ask" role="alert">Delete ' + n + (n === 1 ? " suggestion?" : " suggestions?") + '</span><button type="button" class="btn s" data-yes="bulk">Yes, delete ' + n + '</button><button type="button" class="btn s g" data-no="1">Cancel</button>'
                       : '<button type="button" class="btn s g" id="sg-bdel"' + (n ? "" : " disabled") + ">Delete selected" + (n ? " (" + n + ")" : "") + "</button>") + "</div></div>"
@@ -284,6 +309,7 @@
     const d = b.dataset;
     if (d.f) { sgFilter = d.f; sgSel = new Set(); sgAsk = ""; sgRender('[data-f="' + d.f + '"]'); }
     else if (d.retry) { sgLoad(); }
+    else if (d.copy) sgCopy();
     else if (d.read) sgAct(d.to === "1" ? "read" : "unread", [+d.read], '[data-read="' + (+d.read) + '"]');
     else if (d.bulk) sgAct(d.bulk, [...sgSel], '[data-bulk="' + d.bulk + '"]');
     else if (d.del1) { sgAsk = "one:" + (+d.del1); sgRender("[data-no]"); }

@@ -240,7 +240,7 @@
     draw();
     syncRemote();
   }
-  /* ---------- class folders: guides that share guides.json "group" show as one folder card that opens in place (hub_prefs.open = [open group ids]) ----------
+  /* ---------- class folders: guides that share guides.json "group" show as one folder card that opens in place (never reopened on return) ----------
      ---------- arrange: the player's own card order and a "Finished" section (hub_prefs.lay = {o: [unit ids in order], f: [finished unit ids]}, this device only) ---------- */
   const idOk = (v) => typeof v === "string" && /^[a-z0-9-]{2,32}$/.test(v);
   const ids = (a) => Array.isArray(a) ? [...new Set(a.filter(idOk))].slice(0, 60) : [];
@@ -266,8 +266,6 @@
     return { o: o.concat(all.filter((i) => !o.includes(i))), f: ids(l && l.f).filter((i) => all.includes(i) || mem.has(i)) }; // a new guide joins at the end
   }
   function saveLayout(l) { try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { lay: { o: l.o, f: l.f } }))); } catch (e) {} }
-  const openList = () => ids(readPrefs().open);
-  function setOpen(grp, on) { const s = openList().filter((x) => x !== grp); if (on) s.push(grp); try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPrefs(), { open: s }))); } catch (e) {} }
   function act(id, what) {
     const l = layout(units()), done = l.f.includes(id), same = l.o.filter((i) => l.f.includes(i) === done), k = same.indexOf(id);
     if (what === "up" || what === "down") {
@@ -311,24 +309,26 @@
     return li;
   }
   /* the open folder: a pop-up panel (bottom sheet on phones) over the hub, so the grid never jumps; one at a time, built outside #guides */
-  let openG = null, restoring = true, lastU = [];
+  let openG = null, lastU = [];
+  // the hub always comes back with folders closed, also from the back button (bfcache keeps the open panel)
+  addEventListener("pageshow", (e) => { if (e.persisted && openG) { const fb = document.querySelector('.gfbtn[aria-controls="fold-' + openG + '"]'); openG = null; const w = $("#fwrap"); if (w) w.remove(); document.documentElement.classList.remove("fopen"); if (fb) fb.setAttribute("aria-expanded", "false"); } });
   let justDone = null;
   function markDone(id) {
     const l = layout(units()); l.f = l.f.includes(id) ? l.f.filter((x) => x !== id) : l.f.concat(id);
     saveLayout(l); justDone = id; draw();
     const b = document.querySelector('.fptog[data-id="' + id + '"]'); if (b) b.focus({ preventScroll: true });
   }
-  function openFolder(grp) { if ($("#fwrap")) return; openG = grp; setOpen(grp, true); syncPanel(lastU, true); paint($("#fwrap")); }
+  function openFolder(grp) { if ($("#fwrap")) return; openG = grp; syncPanel(lastU, true); paint($("#fwrap")); }
   function closeFolder() {
     const w = $("#fwrap"), grp = openG; if (!w || w.classList.contains("out")) return;
-    openG = null; setOpen(grp, false);
+    openG = null;
     const done = () => { if (!w.isConnected) return; w.remove(); document.documentElement.classList.remove("fopen"); const x = document.querySelector('.gfbtn[aria-controls="fold-' + grp + '"]'); if (x) { x.setAttribute("aria-expanded", "false"); x.focus(); } };
     w.classList.add("out"); w.querySelector(".fpanel").addEventListener("animationend", done, { once: true }); setTimeout(done, 320);
   }
   function syncPanel(U, animate) {
     lastU = U;
     const u = openG && U.find((x) => x.group === openG); let w = $("#fwrap");
-    if (!u) { if (openG) { setOpen(openG, false); openG = null; } if (w) { w.remove(); document.documentElement.classList.remove("fopen"); } return; }
+    if (!u) { openG = null; if (w) { w.remove(); document.documentElement.classList.remove("fopen"); } return; }
     const fresh = !w;
     if (fresh) {
       w = el("div", "fwrap" + (animate ? "" : " still")); w.id = "fwrap";
@@ -379,7 +379,6 @@
       const h = el("h2", "gsec", "✓ Finished and test taken"); h.id = "finh";
       const sec = el("section", "gfin"); sec.setAttribute("aria-labelledby", "finh"); sec.append(h, list(fin, true)); box.appendChild(sec);
     }
-    if (restoring) { restoring = false; const o = openList(); openG = U.some((x) => x.group === o[0]) ? o[0] : null; } // a returning student lands where they were
     syncPanel(U, false); paint(); paintStreak();
   }
   // study progress saved to the account: fetch it once and redraw the cards when something came back
