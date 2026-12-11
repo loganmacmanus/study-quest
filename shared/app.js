@@ -555,8 +555,13 @@ function setup(m){
       $('#rsb').innerHTML='<span role="alert" style="flex-basis:100%">Discard this unfinished '+(isT?'test':'quiz')+' and your '+ri.done+' answer'+(ri.done===1?'':'s')+' so far?</span><button type="button" class="btn s" id="rdisc">Yes, discard it</button><button type="button" class="btn g s" id="rkeep">Keep it</button>';
       $('#rkeep').onclick=()=>{setup(m);const b=$('#rnew');if(b)b.focus()};$('#rdisc').onclick=()=>{discardRun(m);setup(m);saveView();const g=$('#go');if(g)g.focus()};$('#rkeep').focus()}}
 }
+/* GUIDE.testMix {chapter: share}: quizzes/tests of N questions lean like the real exam (weighted sample without replacement,
+   key = random^(1/weight), weight = chapter share / its questions in the current pool). No testMix: plain random slice. */
+function mixPick(p,n){const M=GUIDE.testMix;if(!M||p.length<=n)return p.slice(0,n);
+  const cnt={};p.forEach(q=>{cnt[q.c]=(cnt[q.c]||0)+1});const lo=Math.min(...Object.values(M).filter(v=>v>0));
+  return p.map(q=>({q,k:Math.pow(Math.random(),cnt[q.c]/(M[q.c]>0?M[q.c]:lo))})).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.q)}
 function start(m,custom,label){
-  let p=custom||pool();p=shuffle(p);if(!custom&&cfg.n!=='all')p=p.slice(0,+cfg.n);
+  let p=custom||pool();p=shuffle(p);if(!custom&&cfg.n!=='all')p=shuffle(mixPick(p,+cfg.n));
   if(!p.length)return;
   const qs=p.map(q=>{const ord=shuffle(q.o.map((t,i)=>i));return{q,ord,ci:cix(q,ord)}});
   persist(); /* a live run of the other mode is kept (a live run of this mode is replaced below) */
