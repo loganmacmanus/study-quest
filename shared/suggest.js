@@ -211,6 +211,29 @@
       }
     } catch (e) { dbg = null; }
 
+    /* guide-announcement emails: shown only for a signed-in, non-owner person who has an access row */
+    const ml = row("📧", "Emails about new guides", "An occasional email when a guide is added");
+    ml.setAttribute("role", "switch"); ml.id = "sq-mail"; ml.setAttribute("aria-checked", "true"); ml.append(h("span", { class: "sq-tog", "aria-hidden": "true" }));
+    let mbusy = false;
+    ml.addEventListener("click", async () => {
+      if (mbusy) return; mbusy = true; const was = ml.getAttribute("aria-checked") === "true";
+      ml.setAttribute("aria-checked", was ? "false" : "true"); say("");
+      try {
+        const on = await window.CSQ.call("/rest/v1/rpc/set_guide_mail", { method: "POST", body: { p_on: !was } });
+        if (typeof on !== "boolean") throw new Error("bad answer");
+        ml.setAttribute("aria-checked", on ? "true" : "false"); say(on ? "Emails about new guides are on." : "Emails about new guides are off.", "ok");
+      } catch (e) { ml.setAttribute("aria-checked", was ? "true" : "false"); say("Could not change that. Try again.", "bad"); }
+      mbusy = false;
+    });
+    try {
+      const C = window.CSQ;
+      if (C && typeof C.call === "function" && C.session && !(typeof C.isOwner === "function" && C.isOwner())) {
+        C.call("/rest/v1/access?select=mail_off").then((r) => {
+          if (Array.isArray(r) && r.length && typeof r[0].mail_off === "boolean") { ml.setAttribute("aria-checked", r[0].mail_off ? "false" : "true"); if (set.isConnected) anim.after(ml); }
+        }).catch(() => {});
+      }
+    } catch (e) { /* row stays hidden */ }
+
     set.append(mute, anim);
     if (dbg) set.append(dbg);
     set.append(bk, rs, file, conf, msg);
