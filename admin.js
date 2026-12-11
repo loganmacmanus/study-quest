@@ -385,6 +385,67 @@
     qsPaint(ct.status === "fulfilled" ? ct.value : null);
   }
 
+  /* ---------- email everyone about a guide (Overview card; built once, outside #ov so the 30 s refresh leaves it alone) ---------- */
+  let gmList = [], gmBusy = false, gmShell = false;
+  const gmFn = () => "/functions/v1/" + (CSQ.cfg.fnGuideMail || "guide-mail");
+  function gmBuild() {
+    const box = $("#gm"); if (!box || gmShell) return; gmShell = true;
+    box.innerHTML = '<div class="card"><span class="kick">Announce</span><h2 id="gm-h">📣 Email everyone about a guide</h2>'
+      + '<label class="lab" for="gm-guide">Guide</label><select class="ain" id="gm-guide"></select>'
+      + '<div class="acts" style="margin-top:10px"><button type="button" class="btn s g" id="gm-prev">Preview</button><button type="button" class="btn s g" id="gm-test">Send a test to me</button><button type="button" class="btn s" id="gm-send" disabled>Send to … people</button></div>'
+      + '<pre class="mut small" id="gm-out" hidden style="white-space:pre-wrap;margin:12px 0 0"></pre><div id="gm-conf"></div><p class="small" id="gm-st" role="status" aria-live="polite"></p></div>';
+    $("#gm-guide").innerHTML = '<option value="">Choose a guide…</option>' + gmList.map((g) => '<option value="' + esc(g.id) + '">' + esc(g.name + " " + (g.test || "")) + "</option>").join("");
+    $("#gm-guide").onchange = () => { gmCount = null; $("#gm-out").hidden = true; $("#gm-conf").innerHTML = ""; gmSay(""); gmBtns(); };
+    $("#gm-prev").onclick = () => gmRun("preview"); $("#gm-test").onclick = () => gmRun("test"); $("#gm-send").onclick = () => gmAsk(false);
+    gmBtns();
+  }
+  let gmCount = null;
+  const gmSay = (t, bad) => { const e = $("#gm-st"); if (e) { e.textContent = t; e.className = "small" + (bad ? " err" : ""); } };
+  function gmBtns() {
+    const g = $("#gm-guide").value;
+    $("#gm-prev").disabled = $("#gm-test").disabled = gmBusy || !g;
+    $("#gm-send").disabled = gmBusy || !g || gmCount == null;
+    $("#gm-send").textContent = "Send to " + (gmCount == null ? "…" : gmCount) + " people";
+  }
+  async function gmRun(mode, force) {
+    const g = $("#gm-guide").value; if (!GID.test(g) || gmBusy) return;
+    gmBusy = true; gmBtns(); gmSay(mode === "send" ? "Sending…" : "Working…");
+    try {
+      const body = { guide: g, mode }; if (force) body.force = true;
+      const d = await CSQ.call(gmFn(), { method: "POST", body }) || {};
+      $("#gm-conf").innerHTML = "";
+      if (mode === "preview") {
+        gmCount = num(d.count);
+        const o = $("#gm-out"); o.hidden = false;
+        o.textContent = "Will go to " + gmCount + " people\nSubject: " + String(d.subject || "") + "\n\n" + String(d.text || "") + (d.sent_at ? "\n\nAlready sent on " + new Date(d.sent_at).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" }) : "");
+        gmSay(d.sent_at ? "Already sent on " + new Date(d.sent_at).toLocaleDateString() + "." : "Preview ready.");
+      } else if (mode === "test") gmSay("Test email sent to you.");
+      else { gmSay("Sent to " + num(d.sent) + " people" + (num(d.failed) ? ", " + num(d.failed) + " failed" : "") + "."); }
+    } catch (e) {
+      if (mode === "send" && e.status === 409) {
+        const at = e.data && e.data.sent_at ? " on " + new Date(e.data.sent_at).toLocaleDateString() : "";
+        gmSay("This guide was already announced" + at + ".", true);
+        gmConfirm("Send again anyway? Everyone will get a second email about this guide.", "Send again anyway", () => gmRun("send", true));
+      } else gmSay(e.message || "That did not work", true);
+    }
+    gmBusy = false; gmBtns();
+  }
+  function gmConfirm(text, yesLabel, fn) {
+    const c = $("#gm-conf");
+    c.innerHTML = '<div class="card" role="group" aria-label="Confirm" style="margin-top:12px"><p>' + esc(text) + '</p><div class="acts"><button type="button" class="btn s" id="gm-yes">' + esc(yesLabel) + '</button><button type="button" class="btn s g" id="gm-no">Cancel</button></div></div>';
+    $("#gm-no").onclick = () => { c.innerHTML = ""; $("#gm-send").focus(); };
+    $("#gm-yes").onclick = () => { c.innerHTML = ""; fn(); };
+    $("#gm-no").focus();
+  }
+  function gmAsk() {
+    const g = gmList.find((x) => x.id === $("#gm-guide").value); if (!g) return;
+    gmConfirm("Email " + gmCount + " people about " + g.name + " " + (g.test || "") + "? This can't be undone.", "Send to " + gmCount + " people", () => gmRun("send"));
+  }
+  async function gmInit() {
+    try { const r = await fetch(CSQ.root + "guides.json", { cache: "no-store" }); const l = r.ok ? await r.json() : []; gmList = Array.isArray(l) ? l.filter((g) => g && GID.test(String(g.id)) && typeof g.name === "string") : []; } catch (e) { gmList = []; }
+    gmBuild();
+  }
+
   CSQ.onReady = function () {
     $("#bar").hidden = false;
     $("#signout").onclick = CSQ.signOut;
@@ -393,7 +454,7 @@
     const k = focusId ? "requests" : fromHash() || (KEYS.includes(mem) ? mem : "overview"); // the emailed approval link always wins
     $("#tabs").hidden = false;
     if (focusId) show(k); else go(k);
-    loadGuides().then(() => { qsShell(); load(); sgLoad(); });
+    loadGuides().then(() => { qsShell(); load(); sgLoad(); }); gmInit();
     setInterval(() => { if (!document.hidden) { load(); sgLoad(); } }, 30000);
   };
   CSQ.start();
