@@ -28,6 +28,20 @@
     "group": "cs379"
   },
   {
+    "id": "cr370-final",
+    "name": "CR 370 Origins",
+    "test": "Final Exam",
+    "icon": "📖",
+    "accent": "#8a7a2c",
+    "questions": 668,
+    "cards": 472,
+    "storageKey": "cr370f_q",
+    "legacyKeys": [],
+    "look": "origins",
+    "group": "cr370",
+    "when": "Mon Dec 14, 3:00 PM"
+  },
+  {
     "id": "cr370",
     "folder": "cr370-quest",
     "name": "CR 370 Origins",
@@ -38,7 +52,8 @@
     "cards": 248,
     "storageKey": "cr370_q",
     "legacyKeys": [],
-    "look": "origins"
+    "look": "origins",
+    "group": "cr370"
   },
   {
     "id": "sc141-final",
