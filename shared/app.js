@@ -567,7 +567,7 @@ const TL=[['0','Untimed'],['q','Timed · 45 s each'],['30','30 min total'],['50'
 function setup(m){
   const KT=['s','d','a','v'].filter(t=>ALLQ.some(q=>q.t===t));if(cfg.kind!=='all'&&!KT.includes(cfg.kind))cfg.kind='all';
   const n=pool().length,isT=m==='test',mc=missed().length,ri=runInfo(m);
-  main.innerHTML='<div class="page"><div class="card"><h2>'+(isT?'🎯 Test mode':'⚡ Quiz mode')+'</h2><div class="mut">'+(isT?'Graded. No feedback until the end, then a full review with answers and explanations.':'Instant feedback with a full explanation after every answer. Earn XP and streak bonuses.')+'</div>'
+  main.innerHTML='<div class="page"><div class="card"><h2>'+(isT?'🎯 Test mode':'⚡ Quiz mode')+'</h2><div class="mut">'+(isT?'Graded. No feedback until the end, then a full review with answers and explanations.':'Instant feedback with a full explanation after every answer. Earn XP and streak bonuses.')+'</div>'+'<div class="mut" id="xpnote" style="margin-top:6px">⚡ Longer runs earn more XP per question: ×0.5 for the first 10 answers, ×1 at 20, up to ×3 at 60 or more.</div>'
   +(ri?'<div class="note" id="rsm"><b>Unfinished '+(isT?'test':'quiz')+'</b><div class="mut" id="rsi">'+esc(ri.scope)+' · question '+ri.at+' of '+ri.n+(ri.timed?' · '+fmt(Math.ceil(ri.ms/1000))+' left':'')+'</div><div class="sq-row" id="rsb"><button type="button" class="btn" id="rcont">Continue (question '+ri.at+' of '+ri.n+')</button><button type="button" class="btn g s" id="rnew">Start new</button></div></div>':'')
   +'<span class="lab">'+UNITS()+' (pick in the bar above)</span><div style="margin:4px 0 8px">'+(multi.includes('all')?'<span class="tag">All '+UNITS().toLowerCase()+'</span>':multi.map(k=>'<span class="tag">'+esc(chName(k))+' · '+esc(SECM(k)?SECM(k)[2]:CH[k][0])+'</span>').join(''))+'</div>'
   +(KT.length>1?'<span class="lab">Question type</span><div class="tog" id="tk">'+[['all','All']].concat([['s',(KN.s&&KN.s[1])||'Scenarios'],['d',(KN.d&&KN.d[1])||'Definitions'],['a',(KN.a&&KN.a[1])||'Acronyms'],['v',(KN.v&&KN.v[1])||'Verses']].filter(x=>KT.includes(x[0]))).map(x=>'<button class="'+(cfg.kind===x[0]?'on':'')+'" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>':'')
@@ -751,11 +751,13 @@ function ans(k,el,e){
 }
 function showMarks(bs,x,k,ok){if(!x.q.m){if(bs[k])bs[k].classList.add(ok?'ok':'no');if(bs[x.ci])bs[x.ci].classList.add('ok');return}
   bs.forEach((b,j)=>{b.classList.remove('sel');if(x.ci>>j&1)b.classList.add('ok');else if(k>>j&1)b.classList.add('no')})}
+/* XP grows with how far you get in one run: x0.5 for the first 10 answers, x1 at 20, up to x3 at 60+, so long quizzes and tests pay far more than repeated short ones */
+const xpm=k=>Math.min(3,Math.max(.5,k/20));
 function grade(k,el){const x=R.qs[R.i],q=x.q;
   R.lock=1;const ok=k===x.ci;R.ans.push(ok);R.pick.push(k);S.ans++;recQ(q,ok);
   const bs=[...main.querySelectorAll('.opt')];bs.forEach(b=>b.disabled=true);
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top;
-  if(ok){R.right++;S.cor++;S.cd[q.k]=q.c;R.streak++;R.mx=Math.max(R.mx,R.streak);S.best=Math.max(S.best,R.streak);showMarks(bs,x,k,ok);sfx.ok();flash('g');burst(cx,cy);vib(30);const gain=10+Math.min(R.streak-1,5)*2;R.xp+=gain;addXP(gain,cx,cy)}
+  if(ok){R.right++;S.cor++;S.cd[q.k]=q.c;R.streak++;R.mx=Math.max(R.mx,R.streak);S.best=Math.max(S.best,R.streak);showMarks(bs,x,k,ok);sfx.ok();flash('g');burst(cx,cy);vib(30);const gain=Math.round((10+Math.min(R.streak-1,5)*2)*xpm(R.ans.length));R.xp+=gain;addXP(gain,cx,cy)}
   else{R.streak=0;showMarks(bs,x,k,ok);sfx.bad();flash('r');vib([60,40,60])}
   const nw=chk();hud();save();persist();
   fbShow(x,ok);
@@ -801,7 +803,7 @@ function finish(){
   if(R.mode==='test')R.qs.forEach((x,i)=>{if(R.pick[i]!=null)recQ(x.q,R.ans[i]===true)}); /* test answers are recorded at the end; quiz answers were recorded as they were given */
   try{const rows=R.qs.map((x,i)=>R.pick[i]!=null?{k:x.q.k,ok:R.ans[i]===true}:null).filter(Boolean);if(rows.length&&window.CSQ&&typeof window.CSQ.recordAnswers==='function')window.CSQ.recordAnswers(GUIDE.id,rows)}catch(e){}
   const n=R.qs.length,pct=Math.round(R.right/n*100);R.pct=pct;
-  let bonus=Math.round(pct/2)+(pct>=80?25:0)+(R.mode==='test'?R.right*4:0);R.bonus=bonus;
+  const xm=xpm(R.pick.filter(p=>p!=null).length);R.xm=xm;let bonus=Math.round((pct/2+(pct>=80?25:0))*xm)+(R.mode==='test'?Math.round(R.right*4*xm):0);R.bonus=bonus;
   const prevBest=R.mode==='test'?S.bestTest:S.bestQuiz;R.newBest=!R.early&&pct>prevBest&&n>=5;
   if(!R.early){if(R.mode==='test'){if(n>=5)S.bestTest=Math.max(S.bestTest,pct)}else if(n>=5)S.bestQuiz=Math.max(S.bestQuiz,pct)}
   S.hist.push({pct,mode:R.mode,scope:R.scope,n,t:Date.now()});S.hist=S.hist.slice(-60);
@@ -815,7 +817,7 @@ function res(){
   const miss=m.qs.map((x,i)=>({x,i})).filter(o=>m.ans[o.i]!==true);
   const by={};m.qs.forEach((x,i)=>{const c=x.q.c;by[c]=by[c]||[0,0];by[c][1]++;if(m.ans[i])by[c][0]++});
   const weak=Object.keys(by).filter(c=>by[c][0]/by[c][1]<WEAK).sort((a,b)=>by[a][0]/by[a][1]-by[b][0]/by[b][1]);
-  main.innerHTML='<div class="page"><div class="card" style="text-align:center"><div class="mut" style="font-weight:800;letter-spacing:.1em">'+(m.mode==='test'?'TEST COMPLETE':'QUIZ COMPLETE')+'</div><div class="big" id="cnt">0%</div><div>'+m.right+' of '+m.qs.length+' correct'+(m.mx>1?' · best streak '+m.mx:'')+'</div>'+(m.early?'<div class="mut">Ended early after '+m.qs.length+' of '+m.n0+' questions</div>':'')+'<div class="mut">+'+m.bonus+' bonus XP'+(m.newBest?' · 🏅 new personal best!':'')+'</div><div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">Go again</button>'+(miss.length?'<button class="btn g" id="retry">Retry missed ('+miss.length+')</button>':'')+'<button class="btn g" id="rk">🏆 Leaderboard</button></div></div>'
+  main.innerHTML='<div class="page"><div class="card" style="text-align:center"><div class="mut" style="font-weight:800;letter-spacing:.1em">'+(m.mode==='test'?'TEST COMPLETE':'QUIZ COMPLETE')+'</div><div class="big" id="cnt">0%</div><div>'+m.right+' of '+m.qs.length+' correct'+(m.mx>1?' · best streak '+m.mx:'')+'</div>'+(m.early?'<div class="mut">Ended early after '+m.qs.length+' of '+m.n0+' questions</div>':'')+'<div class="mut">+'+m.bonus+' bonus XP'+(m.xm?' (×'+(+m.xm.toFixed(2))+' for '+(m.xm>=3?'a long run':'run length')+')':'')+(m.newBest?' · 🏅 new personal best!':'')+'</div><div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">Go again</button>'+(miss.length?'<button class="btn g" id="retry">Retry missed ('+miss.length+')</button>':'')+'<button class="btn g" id="rk">🏆 Leaderboard</button></div></div>'
   +(weak.length?'<div class="card sq-weak" id="wkc"><h3>Weak spots</h3><div class="mut">Under '+Math.round(WEAK*100)+'% in this run:</div><ul>'+weak.map(c=>'<li><b>'+esc(CH[c][1])+' '+esc(chName(c))+'</b> · '+esc(chSub(c))+' · '+by[c][0]+'/'+by[c][1]+' ('+Math.round(100*by[c][0]/by[c][1])+'%)</li>').join('')+'</ul><button class="btn s" id="wkp">Practice weak spots</button></div>':'')
   +'<div class="card"><h3>By chapter</h3>'+Object.keys(by).map(c=>'<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(CH[c][1])+' '+esc(CH[c][0])+'</span><b>'+by[c][0]+'/'+by[c][1]+'</b></div><div class="bar"><i style="width:'+by[c][0]/by[c][1]*100+'%"></i></div></div>').join('')+'</div>'
   +'<div class="card"><h3>Review '+(miss.length?'missed questions':'')+'</h3>'+(miss.length?miss.map(o=>{const q=o.x.q,pk=m.pick[o.i];return '<div class="note"><b>'+esc(q.q)+'</b><div style="margin-top:6px">Your answer: <span style="color:var(--bad);font-weight:700">'+(pk==null?'(no answer)':esc(pkT(o.x,pk)))+'</span></div><div>Correct: <span style="color:var(--ok);font-weight:700">'+esc(ansT(q))+'</span></div><div class="mut" style="margin-top:4px">'+esc(q.e)+'</div>'+qExtras(q)+'</div>'}).join(''):'<div>Perfect. Nothing to review.</div>')+'</div></div>';

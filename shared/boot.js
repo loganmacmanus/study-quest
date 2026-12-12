@@ -46,7 +46,7 @@
     if (hasX) window.X = data.X;
     // readable math (sums, powers, subscripts, symbol meanings): any guide whose content has math symbols
     if (/[_^]\{|[ΣΠ]\(|[∈⊆∀∃∪∩]/.test(JSON.stringify(data))) { const mj = document.createElement("script"); mj.src = "../shared/math.js?v=1"; document.body.appendChild(mj); }
-    const s = document.createElement("script"); s.src = "../shared/app.js?v=32"; s.defer = true;
+    const s = document.createElement("script"); s.src = "../shared/app.js?v=33"; s.defer = true;
     s.onload = buildNav;
     if (hasX) {
       const p = document.createElement("script"); p.src = "../shared/proofs.js?v=3"; p.defer = true;
