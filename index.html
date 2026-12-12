@@ -51,7 +51,10 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.15;margin-bottom:8px;font-weight
 /* class folders (hub.js folderCard) */
 .gcard.gfcard{box-shadow:0 10px 30px var(--shadow),7px 7px 0 -1px var(--cardA),7px 7px 0 0 var(--bd),14px 14px 0 -1px var(--cardA),14px 14px 0 0 var(--bd);margin:0 14px 14px 0;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 .gcard.gfcard:hover{transform:translateY(-4px);box-shadow:0 16px 38px var(--shadow),9px 9px 0 -1px var(--cardA),9px 9px 0 0 var(--bd),18px 18px 0 -1px var(--cardA),18px 18px 0 0 var(--bd)}
-.gcard .gfkl{margin-top:auto;padding-top:16px}.gfarr{display:inline-block;transition:transform .3s var(--ease)}.gfcard:hover .gfarr{transform:translateX(4px)}
+.gcard .gfkl{margin-top:auto;padding-top:16px}
+.gcard .gfwhen{margin-top:auto}
+.gfcard .ghead{margin-bottom:12px}
+.gfwhen+.gklab{margin-top:14px}.gfarr{display:inline-block;transition:transform .3s var(--ease)}.gfcard:hover .gfarr{transform:translateX(4px)}
 /* open folder: pop-up panel, bottom sheet on phones (hub.js syncPanel) */
 html.fopen{overflow:hidden}
 .fwrap{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -96,6 +99,7 @@ html.fopen{overflow:hidden}
 .gprog{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:13px;color:var(--mut);margin-top:7px}
 .gklab{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--tx);margin:0 0 6px}
 .gklab span:last-child{color:var(--mut);font-weight:600}
+.gplanmsg{color:var(--tx);font-weight:600}
 .brand .tm{font-size:.55em;font-weight:700;margin-left:-6px;align-self:flex-start;margin-top:3px;opacity:.8}
 a.ib{text-decoration:none;position:relative}
 .ib.off{opacity:.6}
@@ -170,5 +174,5 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
 </main>
 <footer id="foot" hidden></footer>
 <div id="auth"></div>
-<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=3"></script><script src="hub-music.js?v=2"></script><script src="hub.js?v=20"></script>
+<script src="config.js"></script><script src="web.js?v=16"></script><script src="shared/suggest.js?v=3"></script><script src="hub-music.js?v=2"></script><script src="hub.js?v=21"></script>
 <script src="shared/debug.js?v=1"></script></body></html>

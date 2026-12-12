@@ -138,7 +138,7 @@
     let ks = null;
     if (k && Number.isInteger(k.d) && Number.isInteger(k.n) && k.n > 0 && k.n <= 1e5 && k.d >= 0) ks = { d: Math.min(k.d, k.n), n: k.n, t: Number.isFinite(+k.t) && +k.t > 0 && +k.t < 1e14 ? Math.floor(+k.t) : 0 };
     let xp = Math.floor(+r.xp); xp = Number.isFinite(xp) && xp >= 0 ? Math.min(xp, 1e7) : 0;
-    return { ks, xp };
+    return { ks, xp, qn: Number.isInteger(r.qn) && r.qn >= 0 ? r.qn : 0 };
   }
   function progress(g) {
     const s = readState(g), r = remoteOf(g.id);
@@ -186,6 +186,46 @@
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   const fmt = (n) => n.toLocaleString("en-US");
 
+  /* ---------- exam countdown and daily plan (guides with a "when" date) ---------- */
+  const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  // "Mon Dec 14, 3:00 PM" -> local Date; the year is the one closest to now (guides.json dates carry none)
+  function examAt(when) {
+    const m = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b)?/i.exec(String(when || ""));
+    if (!m) return null;
+    const now = new Date(); let best = null;
+    for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
+      const h = m[3] ? (+m[3] % 12) + (/p/i.test(m[5]) ? 12 : 0) : 12, d = new Date(y, MON[m[1].toLowerCase()], +m[2], h, m[4] ? +m[4] : 0);
+      if (d.getDate() === +m[2] && (!best || Math.abs(d - now) < Math.abs(best - now))) best = d;
+    }
+    return best;
+  }
+  function plan(g) {
+    const at = examAt(g.when); if (!at || !(g.questions > 0)) return null;
+    const s = readState(g), r = remoteOf(g.id), now = new Date();
+    const qn = s && s.qr && typeof s.qr === "object" && !Array.isArray(s.qr) ? Object.keys(s.qr).length : 0;
+    const seen = Math.min(g.questions, Math.max(qn, r ? r.qn : 0));
+    const dn = s && s.dn && s.dn.d === dstr(now) ? Math.min(Math.max(0, Math.floor(+s.dn.n) || 0), seen) : 0;
+    const mid = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const days = Math.round((mid(at) - mid(now)) / 864e5), left = g.questions - seen;
+    // study days are today up to the day before the exam; the goal is fixed for the day (today's new questions count toward it)
+    const goal = days > 0 ? Math.ceil((left + dn) / days) : 0;
+    return { at, days, over: at < now, seen, total: g.questions, pct: Math.min(100, Math.round(100 * seen / g.questions)), dn, goal, left };
+  }
+  function planBlock(box, g, pl, label) {
+    const kl = el("div", "gklab"); kl.append(el("span", "", label), el("span", "", pl.pct + "%")); box.appendChild(kl);
+    const bar = el("div", "bar"), fill = el("i"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", g.name + " " + (g.test || "") + " questions seen");
+    bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(pl.pct));
+    fill.style.width = pl.pct + "%"; bar.appendChild(fill); box.appendChild(bar);
+    const pr = el("div", "gprog gplan"), t = pl.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    pr.appendChild(el("span", "", fmt(pl.seen) + " of " + fmt(pl.total) + " seen"));
+    let msg;
+    if (pl.over) msg = "Exam done";
+    else if (pl.days <= 0) msg = "⏳ Exam today, " + t + ". Good luck!";
+    else if (!pl.left) msg = "⏳ " + (pl.days === 1 ? "Tomorrow" : pl.days + " days left") + " · all seen, review missed ones";
+    else msg = "⏳ " + (pl.days === 1 ? "Exam tomorrow" : pl.days + " days left") + " · " + (pl.dn >= pl.goal ? "✓ today's " + fmt(pl.goal) + " done" : fmt(pl.dn) + " of " + fmt(pl.goal) + " new today");
+    pr.appendChild(el("span", "gplanmsg", msg)); box.appendChild(pr);
+  }
+
   function card(g, done) {
     const li = el("li"), a = el("a", "gcard");
     a.href = "./" + g.folder + "/"; a.dataset.accent = g.accent;
@@ -204,6 +244,8 @@
     } else st.appendChild(el("span", "mut", "Not started"));
     a.appendChild(st);
 
+    const pl = plan(g);
+    if (pl) { planBlock(a, g, pl, "Questions seen"); a.appendChild(el("div", "gcta", p ? "Continue →" : "Start →")); li.appendChild(a); return li; }
     const ks = p && p.ks, pct = p ? (ks ? ks.pct : p.pct) : 0, bar = el("div", "bar"), fill = el("i");
     const kl = el("div", "gklab"); kl.append(el("span", "", "Knowledge studied"), el("span", "", pct + "%")); a.appendChild(kl);
     bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", g.name + " knowledge studied");
@@ -297,12 +339,17 @@
     if (done) t.appendChild(el("div", "gfinchip", "✓ Finished"));
     head.append(ico, t); c.appendChild(head);
     const nx = u.members.find((g) => g.when);
-    if (nx) c.appendChild(el("div", "gwhen", "📅 " + (nx.test ? nx.test + ": " : "") + nx.when));
-    const best = Math.max(0, ...u.members.map((g) => { const p = progress(g); return p ? (p.ks ? p.ks.pct : p.pct) : 0; }));
-    const kl = el("div", "gklab gfkl"); kl.append(el("span", "", "Best knowledge studied"), el("span", "", best + "%")); c.appendChild(kl);
-    const bar = el("div", "bar"), fill = el("i"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", u.name + " best knowledge studied");
-    bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(best));
-    fill.style.width = best + "%"; bar.appendChild(fill); c.appendChild(bar);
+    // the date chip starts the bottom block (margin-top:auto), so folder cards line up even when a long name wraps
+    if (nx) c.appendChild(el("div", "gwhen gfwhen", "📅 " + (nx.test ? nx.test + ": " : "") + nx.when));
+    const pl = nx && plan(nx), g0 = nx || u.members[0];
+    if (pl) planBlock(c, nx, pl, "Questions seen");
+    else { // no exam date: the first guide's own progress, labelled with its test
+      const p = progress(g0), pct = p ? (p.ks ? p.ks.pct : p.pct) : 0;
+      const kl = el("div", "gklab gfkl"); kl.append(el("span", "", (g0.test ? g0.test + ": " : "") + "knowledge studied"), el("span", "", pct + "%")); c.appendChild(kl);
+      const bar = el("div", "bar"), fill = el("i"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", u.name + " " + (g0.test || "") + " knowledge studied");
+      bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100"); bar.setAttribute("aria-valuenow", String(pct));
+      fill.style.width = pct + "%"; bar.appendChild(fill); c.appendChild(bar);
+    }
     const cta = el("div", "gcta gfcta"); cta.append("Open folder ", el("span", "gfarr", "→")); c.appendChild(cta);
     li.appendChild(c);
     b.onclick = () => openFolder(u.group);
@@ -387,7 +434,7 @@
     P.list().then((rows) => {
       if (!Array.isArray(rows) || !rows.length) return;
       const m = {};
-      rows.slice(0, 100).forEach((x) => { if (x && typeof x.guide === "string" && /^[a-z0-9-]{2,32}$/.test(x.guide) && x.data && typeof x.data === "object") m[x.guide] = { ks: x.data.ks, xp: x.data.xp }; });
+      rows.slice(0, 100).forEach((x) => { if (x && typeof x.guide === "string" && /^[a-z0-9-]{2,32}$/.test(x.guide) && x.data && typeof x.data === "object") m[x.guide] = { ks: x.data.ks, xp: x.data.xp, qn: x.data.qr && typeof x.data.qr === "object" && !Array.isArray(x.data.qr) ? Math.min(Object.keys(x.data.qr).length, 1e5) : 0 }; });
       remote = m; if (guides.length) draw();
     }).catch(() => {});
   }
