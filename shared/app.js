@@ -32,6 +32,7 @@ function cleanS(S){S.su=typeof S.su==='string'&&/^[0-9a-f-]{36}$/.test(S.su)?S.s
   {const o=obj(S.tmd),t={};Object.keys(o).slice(0,20).forEach(k=>{if(/^[a-z0-9]{8,16}$/.test(k))t[k]=num(o[k],1e8)});S.tmd=t} /* active study seconds per device */
   {const o=obj(S.px),px={};Object.keys(o).slice(0,500).forEach(k=>{if(k.length<=40&&o[k])px[k]=1});S.px=px}
   /* per-question records (qr), flashcard backs viewed (fv), study days (dd), knowledge-studied summary (ks): see contract C2 */
+  {const o=obj(S.dn);S.dn={d:typeof o.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.d)?o.d:'',n:num(o.n,1e5)}}
   {const o=obj(S.qr),q={};let n=0;for(const k of Object.keys(o)){if(n>=3000)break;const v=o[k];if(!/^(s|ga|gd)\d{1,5}$/.test(k)||!v||typeof v!=='object')continue;q[k]={r:num(v.r,9999),w:num(v.w,9999),l:v.l?1:0,s:num(v.s,9999)};n++}S.qr=q}
   {const o=obj(S.fv),f={};let n=0;for(const k of Object.keys(o)){if(n>=3000)break;if(o[k]&&/^(g\d{1,5}|[A-Za-z0-9]{1,8}:\d{1,5})$/.test(k)){f[k]=1;n++}}S.fv=f}
   {const okd=d=>{if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<'2000-01-01'||d>'2100-12-31')return false;const t=new Date(d+'T00:00:00Z');return !isNaN(t)&&t.toISOString().slice(0,10)===d};S.dd=Array.isArray(S.dd)?[...new Set(S.dd.slice(0,2000).filter(okd))].sort().slice(-120):[]}
@@ -91,7 +92,7 @@ const ksCalc=()=>{const k=kstat();return{d:k.d,n:k.n,t:Date.now()}};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function touchDay(){const t=ymd(new Date());if(S.dd[S.dd.length-1]!==t){if(!S.dd.includes(t))S.dd.push(t);S.dd=[...new Set(S.dd)].sort().slice(-120)}}
 function streakDays(){const set=new Set(S.dd),d=new Date();d.setHours(12,0,0,0);if(!set.has(ymd(d))){d.setDate(d.getDate()-1);if(!set.has(ymd(d)))return 0}let n=0;while(set.has(ymd(d))&&n<400){n++;d.setDate(d.getDate()-1)}return n}
-function recQ(q,ok){let o=S.qr[q.k];if(!o){if(Object.keys(S.qr).length>=3000)return;o=S.qr[q.k]={r:0,w:0,l:0,s:0}}
+function recQ(q,ok){let o=S.qr[q.k];if(!o){if(Object.keys(S.qr).length>=3000)return;o=S.qr[q.k]={r:0,w:0,l:0,s:0};const t=ymd(new Date());if(!S.dn||S.dn.d!==t)S.dn={d:t,n:0};S.dn.n++} /* S.dn: new questions seen today, for the hub's daily plan */
   if(ok){o.r=Math.min(9999,o.r+1);o.l=1;o.s=Math.min(9999,o.s+1)}else{o.w=Math.min(9999,o.w+1);o.l=0;o.s=0}touchDay()}
 /* missed = answered wrong at least once and not yet two correct answers in a row since */
 const missed=()=>ALLQ.filter(q=>{const r=S.qr[q.k];return r&&r.w>0&&r.s<2});
@@ -442,6 +443,7 @@ const glItem=i=>{const g=G[i];return '<div class="gl">'+bmBtn('g:'+i,'glossary t
 const qItem=q=>'<div class="note">'+ctag(q.c)+'<span class="tag">'+KIND[q.t]+'</span><b>'+esc(q.q)+'</b><div style="margin-top:6px">Answer: <span style="color:var(--ok);font-weight:700">'+esc(ansT(q))+'</span></div>'+(q.e?'<div class="mut" style="margin-top:4px">'+esc(q.e)+'</div>':'')+'<div class="sq-row">'+bmBtn('q:'+q.k,'question: '+q.q)+'</div></div>';
 const pgItem=(p,gi,ri,pre,go)=>{const g=p.groups[gi],r=g.rows[ri];return '<div class="gl">'+bmBtn('pg:'+p.id+':'+gi+':'+ri,p.label+': '+r.t)+'<b>'+esc(pre||'')+esc(r.t)+'</b>'+(g.c?'<span class="tag" style="margin-left:8px">'+esc(chName(g.c))+'</span>':'')+(go?'<span class="tag" style="margin-left:8px">'+esc(p.icon+' '+p.label)+'</span>':'')+(r.d?'<div style="margin-top:4px">'+esc(r.d)+'</div>':'')+(r.n?'<div class="mut" style="margin-top:4px;font-size:14px">'+esc(r.n)+'</div>':'')+(go?'<div class="sq-row"><button type="button" class="btn g s" data-gopg="'+esc(p.id)+'">Open page</button></div>':'')+'</div>'};
 function pgPage(p){const ord=p.kind==='order';let h='<div class="card"><h2>'+esc(p.icon)+' '+esc(p.title||p.label)+'</h2>'+(p.intro?'<div class="mut">'+esc(p.intro)+'</div>':'')+(p.quiz?(n=>n?'<div class="sq-row" style="margin-top:10px"><button type="button" class="btn" data-pgq="quiz" data-pgc="'+esc(p.quiz)+'">⚡ '+(p.quiz==='v'?'Quiz the verses':'Quiz these')+' ('+n+')</button><button type="button" class="btn g" data-pgq="test" data-pgc="'+esc(p.quiz)+'">🎯 '+(p.quiz==='v'?'Verse test':'Test these')+'</button></div>':'')(ALLQ.filter(q=>p.quiz==='v'?q.t==='v':q.c===p.quiz).length):'')+'</div>',k=0;
+  if(p.quiz==='v'&&rdRows(p).length>3)h+='<div class="card"><h2>⌨️ Type the reference</h2><div class="mut">Read the line, then type the passage it goes with, like Genesis 2:24. Short book names work too (Gen, Ps, 1 Pet).</div><div id="rdq" class="gl" style="margin-top:10px"></div><label class="lab" for="rdin">Reference</label><input class="search" id="rdin" autocomplete="off" autocapitalize="words" spellcheck="false"><div class="sq-row"><button type="button" class="btn" id="rdchk">Check</button><button type="button" class="btn g" id="rdshow">Show answer</button><button type="button" class="btn g" id="rdnext">Next</button></div><div id="rdres" aria-live="polite"></div><div class="mut" id="rdsc" style="margin-top:6px"></div></div>';
   if(ord){const all=[];p.groups.forEach(g=>g.rows.forEach(r=>{if(r.t)all.push(r)}));const mx=Math.max(1,...all.map(r=>r.s)),sun=/\bsun\b/i.test(p.title+' '+(p.groups[0]?p.groups[0].h:''));
     h+='<div class="card"><div class="mut sq-hint">Scroll sideways to see the whole strip →</div><div class="sq-ord" role="region" tabindex="0" aria-label="'+esc(p.label)+' in order, scrolls sideways"><ol class="sq-os">'+(sun?'<li class="sq-sun"><span class="sq-cw" aria-hidden="true">☀</span><span class="sq-n">Sun</span></li>':'')+all.map((r,i)=>{const px=r.s?Math.round((18+46*Math.sqrt(r.s/mx))*10)/10:30;return '<li><span class="sq-cw"><span class="sq-c" style="width:'+px+'px;height:'+px+'px"><b aria-hidden="true">'+(i+1)+'</b></span></span><span class="sq-n">'+esc(r.t)+'</span></li>'}).join('')+'</ol></div></div>'}
   p.groups.forEach((g,gi)=>{const rs=g.rows.map((r,ri)=>r.t?ri:-1).filter(x=>x>=0);if(!rs.length&&!g.h)return;h+=(g.h?'<h3 class="sq-gh">'+esc(g.h)+(g.c?' '+ctag(g.c):'')+'</h3>':'')+rs.map(ri=>{k++;return pgItem(p,gi,ri,ord?k+'. ':'',false)}).join('')});
@@ -455,6 +457,28 @@ function vtCheck(want,got){const a=vtW(want),b=vtW(got),n=a.length,m=b.length,L=
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
   const miss=[],extra=[];let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&a[i]===b[j]){i++;j++}else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j]))extra.push(b[j++]);else miss.push(i++)}
   return{ok:!miss.length&&!extra.length&&n>0,n,right:n-miss.length,miss,extra,a}}
+/* type-the-reference drill (PG pages with quiz "v"): shows a row's text (what the passage is used for, or its words), you type the reference */
+let rd={pid:'',o:[],i:0,ok:0,bad:0,done:0};
+const rdRows=p=>vtRows(p).filter(r=>!/to confirm/i.test(r.n||'')&&/\d/.test(r.t));
+const BK={gen:'genesis',ge:'genesis',gn:'genesis',ex:'exodus',exo:'exodus',exod:'exodus',lev:'leviticus',num:'numbers',deut:'deuteronomy',dt:'deuteronomy',jos:'joshua',josh:'joshua',ps:'psalm',psa:'psalm',psalms:'psalm',pss:'psalm',prov:'proverbs',pro:'proverbs',prv:'proverbs',eccl:'ecclesiastes',ecc:'ecclesiastes',isa:'isaiah',jer:'jeremiah',zech:'zechariah',zec:'zechariah',mt:'matthew',matt:'matthew',mat:'matthew',mk:'mark',mrk:'mark',lk:'luke',luk:'luke',jn:'john',jhn:'john',joh:'john',rom:'romans',cor:'corinthians',heb:'hebrews',pet:'peter',pt:'peter',tit:'titus',rev:'revelation',revelations:'revelation',col:'colossians',jas:'james',eph:'ephesians',gal:'galatians',phil:'philippians',thess:'thessalonians',tim:'timothy'};
+const rdN=s=>{let x=String(s).toLowerCase().replace(/[‐-―−]/g,'-').replace(/\./g,' ').replace(/\band\b|&/g,',').replace(/\s*([:,;-])\s*/g,'$1').replace(/\s+/g,' ').trim();
+  x=x.replace(/^(iii|ii|i|1st|2nd|3rd|first|second|third)\s+/,(m,r)=>({i:'1',ii:'2',iii:'3','1st':'1','2nd':'2','3rd':'3',first:'1',second:'2',third:'3'})[r]+' ');
+  return x.replace(/[a-z]+/g,w=>BK[w]||w).replace(/\s+/g,'')};
+const rdBook=s=>rdN(s).replace(/[:,;-].*$/,'');
+function rdWire(p){const q=$('#rdq'),inp=$('#rdin'),res=$('#rdres'),sc=$('#rdsc');if(!p||!q||!inp)return;const rows=rdRows(p),all=vtRows(p); /* prompts skip rows marked (to confirm); answers accept every row with the same text */
+  if(rd.pid!==p.id||!rd.o.length){rd={pid:p.id,o:shuffle(rows.map((r,i)=>i)),i:0,ok:0,bad:0,done:0}}
+  const cur=()=>rows[rd.o[rd.i%rd.o.length]],score=()=>{sc.textContent=rd.done?'Right '+rd.ok+' · missed '+rd.bad+' · '+Math.max(0,rows.length-rd.done)+' left this round':rows.length+' passages, in random order'};
+  const show=()=>{const r=cur();q.innerHTML='<div>'+esc(r.d)+'</div>';inp.value='';res.textContent='';rd.ans=0;score()};
+  const answer=(ok,typed)=>{const r=cur(),same=all.filter(x=>x.d===r.d).map(x=>x.t);if(!rd.ans){rd.ans=1;rd.done++;ok?rd.ok++:rd.bad++}
+    res.innerHTML='<div class="gl" style="margin-top:8px"><b>'+(ok?'✓ Right: ':typed?'✗ Not quite. It is ':'It is ')+esc(same.join(' or '))+'</b>'+(r.n?'<div class="mut" style="margin-top:4px;font-size:14px">'+esc(r.n)+'</div>':'')+'</div>';if(ok){sfx.ok();touchDay();save()}score()};
+  $('#rdchk').onclick=()=>{const r=cur(),got=inp.value.slice(0,80);if(!rdN(got)){res.innerHTML='<div class="mut" style="margin-top:8px">Type a reference first.</div>';return}
+    const ok=all.some(x=>x.d===r.d&&rdN(x.t)===rdN(got));if(ok||rd.ans){answer(ok,1);return}
+    if(all.some(x=>x.d===r.d&&rdBook(x.t)===rdBook(got)&&rdN(x.t).split(':')[0]===rdN(got).split(':')[0])){res.innerHTML='<div class="mut" style="margin-top:8px">Close: right book and chapter. Check the verse numbers.</div>';return}
+    answer(false,1)};
+  $('#rdshow').onclick=()=>answer(false,0);
+  $('#rdnext').onclick=()=>{rd.i++;if(rd.i%rd.o.length===0){rd.o=shuffle(rd.o);rd.ok=rd.bad=rd.done=0}show();inp.focus()};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(rd.ans?$('#rdnext'):$('#rdchk')).click()}};
+  show()}
 function vtWire(p){const sel=$('#vtsel'),inp=$('#vtin'),res=$('#vtres');if(!p||!sel||!inp||!res)return;const vs=vtRows(p);
   sel.onchange=()=>{vt.i=+sel.value||0;res.textContent=''};inp.oninput=()=>{vt.x=inp.value.slice(0,2000)};
   $('#vtshow').onclick=()=>{const r=vs[vt.i]||vs[0];res.innerHTML='<div class="gl"><b>'+esc(r.t)+'</b><div style="margin-top:4px">'+esc(r.d)+'</div></div>'};
@@ -529,6 +553,7 @@ function study(){
   main.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{sub=b.dataset.sb;fc=null;if(sub==='gloss')cur='all';else if(cur==='all')cur=KEYS[0];render();const t=main.querySelector('[data-sb="'+sub+'"]');if(t)try{t.focus({preventScroll:true})}catch(x){}});
   {const ss=$('#ssearch');if(ss)ss.oninput=()=>{sq=ss.value;sqn={};$('#sres').innerHTML=searchHTML()}}
   if(sub.slice(0,3)==='pg:'&&$('#vtsel'))vtWire(pgBy(sub.slice(3)));
+  if(sub.slice(0,3)==='pg:'&&$('#rdq'))rdWire(pgBy(sub.slice(3)));
   main.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const k=b.dataset.k;if(S.known[k])delete S.known[k];else{S.known[k]=1;touchDay();sfx.ok();addXP(2,e.clientX,e.clientY);badgeToast(chk())}save();render()});
   const gs=$('#gsearch');if(gs)gs.oninput=()=>{gq=gs.value;const p=gs.selectionStart;study();const n=$('#gsearch');n.focus();n.setSelectionRange(p,p)};
   if(sub==='flash'){const fl=()=>{fc.f^=1;$('#fcard').classList.toggle('flip');sfx.click();if(fc.f){const y=cs[fc.o[fc.i%cs.length]];if(y&&!S.fv[y.k]&&Object.keys(S.fv).length<3000)S.fv[y.k]=1;touchDay();save()}saveView()};main.querySelectorAll('.face').forEach(f=>{f.onclick=fl;f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fl()}}});
