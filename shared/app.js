@@ -348,7 +348,7 @@ function badgeToast(nw){if(nw.length){sfx.lvl();toast('<span style="font-size:26
 
 /* ---------- HUD ---------- */
 const TABS=[['home','🏠','Home'],['study','📖','Study'],['quiz','⚡','Quiz'],['test','🎯','Test'],['ranks','🏆','Ranks']];
-if(window.X&&typeof window.X==='object'&&window.CSQ_PROOFS)TABS.splice(TABS.length-1,0,['proofs','✍️','Proofs']);
+if(window.X&&typeof window.X==='object'&&window.CSQ_PROOFS)TABS.splice(TABS.length-1,0,['proofs'].concat(Array.isArray(GUIDE.xTab)&&GUIDE.xTab.length===2?GUIDE.xTab.map(String):['✍️','Proofs']));
 let V='home',cur=KEYS[0],multi=['all'],sub='notes',cfg={n:'10',kind:'all',tm:'0'},R=null,tm=null,fc=null,gq='';
 function fig(im){const alt=String(im[1]).replace(/<[^>]*>/g,'').replace(/["&<>]/g,' ').trim();return '<figure>'+String(im[0]).replace('<svg','<svg role="img" aria-label="'+esc(alt)+'"')+'<figcaption>'+esc(im[1])+'</figcaption></figure>'}
 const PAL=LK?LK.palettes:[['cyber','Cyber cyan',190],['blue','Ocean blue',218],['violet','Violet',265],['rose','Neon pink',325],['red','Crimson',352],['amber','Amber',36],['green','Emerald',150]];

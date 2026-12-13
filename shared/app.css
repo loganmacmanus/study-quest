@@ -201,7 +201,7 @@ html.sq-anim-off *,html.sq-anim-off *::before,html.sq-anim-off *::after{animatio
 
 
 
-.px-card{text-align:left;margin:0 0 14px;overflow-wrap:anywhere}
+.px-card{text-align:left;margin:0 0 14px;overflow-wrap:anywhere}.px-sec{font-size:18px;margin:22px 2px 10px;scroll-margin-top:90px}.px-jump{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 2px 12px;font-weight:600}.px-jump select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 .px-card h3{margin:4px 0 6px}
 .px-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}
 .px-row .btn{width:auto;margin-top:0}

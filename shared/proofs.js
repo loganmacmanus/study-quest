@@ -222,19 +222,27 @@
       if (o.note) head += '<p class="mut">' + esc(o.note) + "</p>";
       head += "</div></div>";
     }
-    head += '<div class="tog px-tog" role="tablist" aria-label="Proofs sections">' + SUBS.map(function (s) { return '<button type="button" role="tab" aria-selected="' + (st.sub === s[0]) + '" class="' + (st.sub === s[0] ? "on" : "") + '" data-sb="' + s[0] + '">' + s[1] + "</button>"; }).join("") + "</div>";
+    head += '<div class="tog px-tog" role="tablist" aria-label="Proofs sections">' + SUBS.filter(function (s) { return isArr(X[{ ws: "workshop", pb: "builder", ce: "counter", er: "errors" }[s[0]]]) && X[{ ws: "workshop", pb: "builder", ce: "counter", er: "errors" }[s[0]]].length; }).map(function (s) { return '<button type="button" role="tab" aria-selected="' + (st.sub === s[0]) + '" class="' + (st.sub === s[0] ? "on" : "") + '" data-sb="' + s[0] + '">' + (s[0] === "ws" && isArr(X.workshop) && X.workshop.some(function (it) { return it && it.sec; }) ? "📝 Practice problems" : s[1]) + "</button>"; }).join("") + "</div>";
 
     var items = list({ ws: "workshop", pb: "builder", ce: "counter", er: "errors" }[st.sub]);
     var body = "", after = null;
 
     if (st.sub === "ws") {
-      body += '<p class="mut px-count">' + items.length + " sample proof" + (items.length === 1 ? "" : "s") + ". Write it by hand first, then check.</p>";
+      /* items with a "sec" (textbook section) are practice problems: grouped under section headings, with a jump menu */
+      var secs = [], SN = X.secs && typeof X.secs === "object" ? X.secs : {}, sid = function (v) { return "pxs-" + String(v).replace(/[^0-9A-Za-z]/g, "-"); };
+      items.forEach(function (it) { if (it.sec && secs.indexOf(String(it.sec)) < 0) secs.push(String(it.sec)); });
+      body += '<p class="mut px-count">' + (secs.length ? items.length + " practice problem" + (items.length === 1 ? "" : "s") + " by textbook section. Work each one on paper, then reveal the answer." : items.length + " sample proof" + (items.length === 1 ? "" : "s") + ". Write it by hand first, then check.") + "</p>";
+      if (secs.length > 1) body += '<label class="px-jump">Jump to section <select id="px-jump">' + secs.map(function (v) { return '<option value="' + esc(sid(v)) + '">' + esc(v + (SN[v] ? " · " + SN[v] : "")) + "</option>"; }).join("") + "</select></label>";
+      var last = null;
       body += items.length ? items.map(function (it, n) {
-        var id = idOf("w", it, n), open = !!st.rev[id], done = !!px[id];
-        return '<div class="card px-card"><div>' + tag(it) + (done ? '<span class="tag px-done">✓ done</span>' : "") + "</div><h3>" + esc(it.title || "") + "</h3><p>" + esc(it.prompt || "") + '</p><div class="px-row"><button type="button" class="btn s g" data-rev="' + n + '" aria-expanded="' + open + '">' + (open ? "Hide answer" : "Show full answer") + '</button><button type="button" class="btn s" data-got="' + n + '"' + (done ? " disabled" : "") + ">I got it ✓</button></div>"
+        var id = idOf("w", it, n), open = !!st.rev[id], done = !!px[id], hd = "";
+        if (it.sec && String(it.sec) !== last) { last = String(it.sec); hd = '<h2 class="px-sec" id="' + esc(sid(last)) + '" tabindex="-1">Section ' + esc(last + (SN[last] ? ": " + SN[last] : "")) + "</h2>"; }
+        return hd + '<div class="card px-card"><div>' + tag(it) + (done ? '<span class="tag px-done">✓ done</span>' : "") + "</div><h3>" + esc(it.title || "") + "</h3><p>" + esc(it.prompt || "") + '</p><div class="px-row"><button type="button" class="btn s g" data-rev="' + n + '" aria-expanded="' + open + '">' + (open ? "Hide answer" : "Show full answer") + '</button><button type="button" class="btn s" data-got="' + n + '"' + (done ? " disabled" : "") + ">I got it ✓</button></div>"
           + '<div class="px-ans" data-ans="' + n + '"' + (open ? "" : " hidden") + ">" + (isArr(it.answer) ? it.answer : []).map(function (l) { return '<div class="px-line">' + lineHTML(l, esc) + "</div>"; }).join("") + "</div></div>";
       }).join("") : empty;
       after = function () {
+        var jp = main.querySelector("#px-jump");
+        if (jp) jp.onchange = function () { var h = document.getElementById(jp.value); if (h) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); } };
         main.querySelectorAll("[data-rev]").forEach(function (b) {
           b.onclick = function () {
             var n = +b.dataset.rev, it = items[n], id = idOf("w", it, n), box = main.querySelector('[data-ans="' + n + '"]');
