@@ -551,7 +551,7 @@ function study(){
     h+='<div class="card"><h2>'+(G.some(g=>g[2])?'Glossary and acronyms':'Glossary')+'</h2><div class="mut">Every term '+(G.some(g=>g[2])?'and acronym ':'')+'in this guide. '+G.length+' entries.</div><label class="lab" for="gsearch">Search</label><input class="search" id="gsearch" type="search" placeholder="Type a term, acronym or keyword" value="'+esc(gq)+'" autocomplete="off"></div><div class="mut" style="margin:4px 4px 8px">'+list.length+' shown</div>'
     +list.map(g=>'<div class="gl">'+bmBtn('g:'+g.k.slice(1),'glossary term: '+g.t)+'<b>'+esc(g.t)+'</b>'+(g.x?'<span class="ex">'+esc(g.x)+'</span>':'')+'<span class="tag" style="margin-left:8px">'+esc(chName(g.c))+'</span><div style="margin-top:4px">'+esc(g.d)+'</div></div>').join('')}
   main.innerHTML=h+'</div>';
-  main.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{sub=b.dataset.sb;fc=null;if(sub==='gloss')cur='all';else if(cur==='all')cur=KEYS[0];render();const t=main.querySelector('[data-sb="'+sub+'"]');if(t)try{t.focus({preventScroll:true})}catch(x){}});
+  main.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{SPOS[sub+'|'+cur]=scrollY;sub=b.dataset.sb;fc=null;if(sub==='gloss')cur='all';else if(cur==='all')cur=KEYS[0];render();scrollTo(0,SPOS[sub+'|'+cur]||0);const t=main.querySelector('[data-sb="'+sub+'"]');if(t)try{t.focus({preventScroll:true})}catch(x){}});
   {const ss=$('#ssearch');if(ss)ss.oninput=()=>{sq=ss.value;sqn={};$('#sres').innerHTML=searchHTML()}}
   if(sub.slice(0,3)==='pg:'&&$('#vtsel'))vtWire(pgBy(sub.slice(3)));
   if(sub.slice(0,3)==='pg:'&&$('#rdq'))rdWire(pgBy(sub.slice(3)));
