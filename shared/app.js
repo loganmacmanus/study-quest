@@ -390,9 +390,10 @@ function chips(){const el=$('#chips');
   el.innerHTML=items.map(it=>{const k=it[0],on=sel.includes(k),p=k==='all'?Math.round(KEYS.reduce((a,c)=>a+prog(c),0)/KEYS.length):prog(k);return '<button class="chip '+(on?'on':'')+'" data-k="'+esc(k)+'" aria-pressed="'+on+'" aria-label="'+(k==='all'?'All chapters':esc(chName(k))+' '+esc(CH[k][0]))+', '+p+' percent"><span class="ring" style="--p:'+p+'"><b data-g="'+esc(it[1])+'"></b></span><small>'+it[2]+'</small></button>'}).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx.click();pick(b.dataset.k)})}
 function pick(k){if(V==='study'){cur=k;fc=null}else{if(k==='all')multi=['all'];else{multi=multi.filter(x=>x!=='all');multi=multi.includes(k)?multi.filter(x=>x!==k):multi.concat(k);if(!multi.length)multi=['all']}}render()}
-function go(v,keep){if(V==='run'&&v!=='run'){pauseClock();persist()} /* leaving a run pauses its clock and keeps it for later */
+const SPOS={}; /* Study scroll spot per sub-tab and chapter, so leaving Study and coming back keeps your place */
+function go(v,keep){if(V==='study')SPOS[sub+'|'+cur]=scrollY;if(V==='run'&&v!=='run'){pauseClock();persist()} /* leaving a run pauses its clock and keeps it for later */
   if(!keep&&(v==='quiz'||v==='test')&&enterRun(v))v='run'; /* an unfinished run of that mode is shown instead of the setup screen */
-  V=v;if(v!=='run'){clearInterval(tm);tm=0}if(v==='study'&&cur==='all'&&sub!=='gloss')cur=KEYS[0];render();scrollTo({top:0,behavior:reduce()?'auto':'smooth'});if(V==='run')resumeClock();saveView(0)}
+  V=v;if(v!=='run'){clearInterval(tm);tm=0}if(v==='study'&&cur==='all'&&sub!=='gloss')cur=KEYS[0];render();{const y=v==='study'?SPOS[sub+'|'+cur]||0:0;if(y)scrollTo(0,y);else scrollTo({top:0,behavior:reduce()?'auto':'smooth'})}if(V==='run')resumeClock();saveView(0)}
 let API=null;const getAPI=()=>API||(API=Object.freeze({main,esc,sfx,addXP:(n,x,y)=>{addXP(n,x,y);badgeToast(chk())},chName,chTitle,KEYS,CH:()=>CH,sel:()=>multi.slice(),save,state:S,rerender:()=>render(),reduce}));
 function render(){document.body.dataset.view=V;tabs();chips();hud();({home,study,quiz:()=>setup('quiz'),test:()=>setup('test'),ranks,run,res,proofs:()=>window.CSQ_PROOFS.render(getAPI())}[V]||home)();saveView()}
 $('#thm').onclick=()=>{const d=isDark();S.theme=d?'light':'dark';theme();save();sfx.click()};
