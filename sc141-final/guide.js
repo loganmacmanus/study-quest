@@ -12,5 +12,5 @@ window.GUIDE = Object.freeze({
   defaultTheme: "dark",
   extraChapterNames: Object.freeze({"T": "Time and Navig", "V": "Memory Verses", "F": "Bethlehem, Joshua", "PE": "People", "MO": "Messier"}),
   /* quizzes and tests lean like the exam: recent chapters (Ch 20-24, Time and Navigation, Bethlehem/Joshua) count double */
-  testMix: Object.freeze({"1": 70, "4": 61, "6": 65, "7": 52, "9": 18, "15": 25, "17": 48, "19": 62, "21": 80, "22": 134, "24": 94, "T": 78, "V": 16, "F": 76, "PE": 26, "MO": 14})
+  testMix: Object.freeze({"1": 32, "4": 26, "6": 16, "7": 22, "9": 9, "15": 11, "17": 18, "19": 26, "21": 34, "22": 54, "24": 28, "T": 40, "V": 16, "F": 26, "PE": 15, "MO": 8})
 });
