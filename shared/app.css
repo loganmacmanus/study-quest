@@ -325,3 +325,6 @@ html.sq-anim-off #acct.navd,html.sq-anim-off #acct.navd.open,html.sq-anim-off #n
  #sq-print b{color:#000}
  #sq-suggest{display:none!important}
 }
+
+/* PC: Study mode bar is one row that scrolls sideways; chips/tabs show a thin scrollbar */
+@media(min-width:561px) and (hover:hover) and (pointer:fine){#chips,#tabs{scrollbar-width:thin}.tog.sq-many{display:flex;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:thin;margin-right:0}.tog.sq-many button{flex:none;white-space:nowrap}}

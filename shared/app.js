@@ -390,6 +390,8 @@ function chips(){const el=$('#chips');
   el.innerHTML=items.map(it=>{const k=it[0],on=sel.includes(k),p=k==='all'?Math.round(KEYS.reduce((a,c)=>a+prog(c),0)/KEYS.length):prog(k);return '<button class="chip '+(on?'on':'')+'" data-k="'+esc(k)+'" aria-pressed="'+on+'" aria-label="'+(k==='all'?'All chapters':esc(chName(k))+' '+esc(CH[k][0]))+', '+p+' percent"><span class="ring" style="--p:'+p+'"><b data-g="'+esc(it[1])+'"></b></span><small>'+it[2]+'</small></button>'}).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx.click();pick(b.dataset.k)})}
 function pick(k){if(V==='study'){cur=k;fc=null}else{if(k==='all')multi=['all'];else{multi=multi.filter(x=>x!=='all');multi=multi.includes(k)?multi.filter(x=>x!==k):multi.concat(k);if(!multi.length)multi=['all']}}render()}
+/* PC: the mouse wheel scrolls the chapter chips, top tabs and Study mode bar sideways when they overflow */
+document.addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closest('#chips,#tabs,.tog.sq-many');if(!el||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=el.scrollWidth-el.clientWidth;if(max<2)return;const d=e.deltaMode===1?e.deltaY*16:e.deltaY;if((d<0&&el.scrollLeft<=0)||(d>0&&el.scrollLeft>=max-1))return;el.scrollLeft+=d;e.preventDefault()},{passive:false});
 const SPOS={}; /* Study scroll spot per sub-tab and chapter, so leaving Study and coming back keeps your place */
 function go(v,keep){if(V==='study')SPOS[sub+'|'+cur]=scrollY;if(V==='run'&&v!=='run'){pauseClock();persist()} /* leaving a run pauses its clock and keeps it for later */
   if(!keep&&(v==='quiz'||v==='test')&&enterRun(v))v='run'; /* an unfinished run of that mode is shown instead of the setup screen */
@@ -551,6 +553,7 @@ function study(){
     h+='<div class="card"><h2>'+(G.some(g=>g[2])?'Glossary and acronyms':'Glossary')+'</h2><div class="mut">Every term '+(G.some(g=>g[2])?'and acronym ':'')+'in this guide. '+G.length+' entries.</div><label class="lab" for="gsearch">Search</label><input class="search" id="gsearch" type="search" placeholder="Type a term, acronym or keyword" value="'+esc(gq)+'" autocomplete="off"></div><div class="mut" style="margin:4px 4px 8px">'+list.length+' shown</div>'
     +list.map(g=>'<div class="gl">'+bmBtn('g:'+g.k.slice(1),'glossary term: '+g.t)+'<b>'+esc(g.t)+'</b>'+(g.x?'<span class="ex">'+esc(g.x)+'</span>':'')+'<span class="tag" style="margin-left:8px">'+esc(chName(g.c))+'</span><div style="margin-top:4px">'+esc(g.d)+'</div></div>').join('')}
   main.innerHTML=h+'</div>';
+  {const tg=main.querySelector('.tog.sq-many'),on=tg&&tg.querySelector('.on');if(on&&tg.scrollWidth>tg.clientWidth)tg.scrollLeft=on.offsetLeft-(tg.clientWidth-on.offsetWidth)/2}
   main.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{SPOS[sub+'|'+cur]=scrollY;sub=b.dataset.sb;fc=null;if(sub==='gloss')cur='all';else if(cur==='all')cur=KEYS[0];render();scrollTo(0,SPOS[sub+'|'+cur]||0);const t=main.querySelector('[data-sb="'+sub+'"]');if(t)try{t.focus({preventScroll:true})}catch(x){}});
   {const ss=$('#ssearch');if(ss)ss.oninput=()=>{sq=ss.value;sqn={};$('#sres').innerHTML=searchHTML()}}
   if(sub.slice(0,3)==='pg:'&&$('#vtsel'))vtWire(pgBy(sub.slice(3)));
