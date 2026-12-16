@@ -29,11 +29,12 @@
   addEventListener("sq-prefs", applyPrefs);
   /* looping CSS animations step at 30 fps (as in the guides, app.js): the drifting background is slow at full rate without a GPU */
   if (document.getAnimations) {
-    const t0 = new WeakMap(); let last = 0;
+    const t0 = new WeakMap(); let last = 0, next = 0, loops = []; // the looping ones are looked up twice a second, not every frame
     requestAnimationFrame(function tick(t) {
       requestAnimationFrame(tick); if (t - last < 31) return; last = Math.max(last + 1e3 / 30, t - 17);
-      for (const a of document.getAnimations()) {
-        if (a.effect.getComputedTiming().iterations !== Infinity) continue;
+      if (t >= next) { next = t + 500; loops = document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity); }
+      for (const a of loops) {
+        if (!a.effect.target.isConnected) continue;
         if (!t0.has(a)) { a.pause(); t0.set(a, t - (a.currentTime || 0)); }
         a.currentTime = t - t0.get(a);
       }
