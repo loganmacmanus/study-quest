@@ -95,7 +95,7 @@
         + link("../privacy.html", "🔒", "Privacy", "", false) + link("../terms.html", "📄", "Terms", "", false)
         + '<div class="navs">Settings</div><div id="navset"></div>'
         + '<button type="button" class="navl" id="signout"><span class="navi" aria-hidden="true">↩</span><span class="navt"><span>Sign out</span></span></button>'
-        + '<div class="navcp"><div id="syncst" role="status"></div>© 2026 Logan MacManus. All rights reserved.</div>';
+        + '<div class="navcp"><div id="syncst" role="status"></div>© 2026 Study Quest. All rights reserved.</div>';
       document.getElementById("signout").onclick = CSQ.signOut;
       if (window.SQ_SHELL) window.SQ_SHELL.settings(document.getElementById("navset"), { guides: keyList });
       if (window.CSQ_SYNC) window.CSQ_SYNC.paint();

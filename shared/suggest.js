@@ -288,7 +288,7 @@
     const m = modal({ title: "", onClose: () => { dlgState = null; } });
     dlgState = m;
     const { dlg } = m;
-    const intro = h("p", { class: "sq-mut", id: "sq-sg-d" }, "Tell Logan an idea for Study Quest, or report something that looks wrong. Only the owner reads these.");
+    const intro = h("p", { class: "sq-mut", id: "sq-sg-d" }, "Share an idea for Study Quest, or report something that looks wrong. Only the owner reads these.");
     dlg.setAttribute("aria-describedby", "sq-sg-d");
     const seg = h("div", { class: "sq-seg", role: "radiogroup", "aria-label": "What are you sending?" });
     const radios = {};
