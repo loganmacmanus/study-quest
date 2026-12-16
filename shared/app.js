@@ -243,8 +243,9 @@ function toast(html,ms){const t=document.createElement('div');t.className='toast
 let fGap=1e3/60,fCost=0,fPrev=0;
 window.CSQ_GATE=(st,t)=>{const d=fPrev?t-fPrev:16;fPrev=t;fCost=fCost*.95+Math.min(d,100)*.05;if(fGap<30&&fCost>24)fGap=1e3/30;
   if(t-st.last<fGap-2)return false;st.last=Math.max(st.last+fGap,t-17);st.k=st.t0?Math.min(3,(t-st.t0)*.03):1;st.t0=t;return true}; /* st.k: motion per drawn frame, 1 = one 30 fps step */
-const aniT0=new WeakMap();
-window.CSQ_TICK=t=>{if(document.getAnimations)for(const a of document.getAnimations()){if(a.effect.getComputedTiming().iterations!==Infinity)continue;if(!aniT0.has(a)){a.pause();aniT0.set(a,t-(a.currentTime||0))}a.currentTime=t-aniT0.get(a)}};
+const aniT0=new WeakMap();let aniL=[],aniN=0; /* listing every animation each frame is slow right after a page change, so the looping ones are looked up twice a second */
+window.CSQ_TICK=t=>{if(!document.getAnimations)return;if(t>=aniN){aniN=t+500;aniL=document.getAnimations().filter(a=>a.effect.getComputedTiming().iterations===Infinity)}
+  for(const a of aniL){if(!a.effect.target.isConnected)continue;if(!aniT0.has(a)){a.pause();aniT0.set(a,t-(a.currentTime||0))}a.currentTime=t-aniT0.get(a)}};
 
 /* ---------- animated background ---------- */
 (function bg(){
@@ -532,13 +533,16 @@ main.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[d
   if(t.id==='svq'){const l=savedHTML().qs;if(l.length)start('quiz',l,'Saved questions');return}
   if(t.dataset.gopg!=null){const p=pgBy(t.dataset.gopg);if(p){sub='pg:'+p.id;fc=null;render();const b=main.querySelector('[data-sb="'+sub+'"]');if(b)b.focus()}return}
   if(t.dataset.more!=null){const g=t.dataset.more;sqn[g]=(sqn[g]||SPAGE)+SPAGE;const r=$('#sres');if(r){r.innerHTML=searchHTML();const h=r.querySelector('[data-sg="'+g+'"]');if(h)h.focus()}return}
-  if(t.dataset.go!=null){const m=/^([A-Za-z0-9]{1,8}):(\d{1,5})$/.exec(t.dataset.go);if(!m||!hasN(m[1],+m[2]))return;sub='notes';cur=m[1];fc=null;render();const el=main.querySelectorAll('.note')[+m[2]];if(el){el.setAttribute('tabindex','-1');el.classList.add('sq-hl');el.scrollIntoView({block:'center',behavior:reduce()?'auto':'smooth'});try{el.focus({preventScroll:true})}catch(x){}setTimeout(()=>el.classList.remove('sq-hl'),2600)}}});
+  if(t.dataset.go!=null){const m=/^([A-Za-z0-9]{1,8}):(\d{1,5})$/.exec(t.dataset.go);if(!m||!hasN(m[1],+m[2]))return;sub='notes';cur=m[1];fc=null;render();const el=main.querySelectorAll('.note')[+m[2]];if(el){el.closest('.page').classList.remove('sq-lazy');el.setAttribute('tabindex','-1');el.classList.add('sq-hl');el.scrollIntoView({block:'center',behavior:reduce()?'auto':'smooth'});try{el.focus({preventScroll:true})}catch(x){}setTimeout(()=>el.classList.remove('sq-hl'),2600)}}});
+let stK='';
 function study(){
   const sb=[['notes','📖 Notes'],['flash','🃏 Flashcards']].concat(G.length?[['gloss','🔤 Glossary']]:[],[['saved','⭐ Saved'],['search','🔍 Search']],pgs().map(p=>['pg:'+p.id,(p.icon?p.icon+' ':'')+p.label]));
   if(!sb.some(x=>x[0]===sub))sub='notes';
-  let h='<div class="page"><div class="tog sq-wrap sq-many" role="tablist" aria-label="Study modes">'+sb.map(s=>'<button role="tab" aria-selected="'+(sub===s[0])+'" class="'+(sub===s[0]?'on':'')+'" data-sb="'+s[0]+'">'+s[1]+'</button>').join('')+'</div>';
+  /* long lists skip the cards that are off screen; not when a scroll spot has to be restored, because that needs every card's real height */
+  const vk=sub+'|'+cur,lazy=(sub==='notes'||sub==='gloss'||sub==='saved')&&!BOOT&&!SPOS[vk]&&!(stK===vk&&scrollY>0);stK=vk;
+  let h='<div class="page'+(lazy?' sq-lazy':'')+'"><div class="tog sq-wrap sq-many" role="tablist" aria-label="Study modes">'+sb.map(s=>'<button role="tab" aria-selected="'+(sub===s[0])+'" class="'+(sub===s[0]?'on':'')+'" data-sb="'+s[0]+'">'+s[1]+'</button>').join('')+'</div>';
   if(sub==='notes'){const c=cur,cs=cards(c),kn=cs.filter(x=>S.known[x.k]).length;
-    h+='<div class="card"><h2>'+esc(CH[c][1])+' '+esc(chTitle(c))+': '+esc(chSub(c))+'</h2><div class="mut">'+kn+' of '+cs.length+' notes marked as known</div><div class="bar" style="margin-top:8px"><i style="width:'+(100*kn/cs.length)+'%"></i></div><div style="margin-top:10px"><button type="button" class="btn g s" id="sheet">🖨 Cheat sheet</button></div></div>';
+    h+='<div class="card"><h2>'+esc(CH[c][1])+' '+esc(chTitle(c))+': '+esc(chSub(c))+'</h2><div class="mut" id="knc">'+kn+' of '+cs.length+' notes marked as known</div><div class="bar" id="knb" style="margin-top:8px"><i style="width:'+(100*kn/cs.length)+'%"></i></div><div style="margin-top:10px"><button type="button" class="btn g s" id="sheet">🖨 Cheat sheet</button></div></div>';
     const im={'6':'tcp','10':'arp','11':'ch'}[c];if(im&&IMG[im])h+='<div class="card">'+fig(IMG[im])+'</div>';
     h+=cs.map(x=>'<div class="note"><b>'+esc(x.t)+'</b> — '+esc(x.d)+'<div class="sq-row"><button class="btn s '+(S.known[x.k]?'':'g')+'" data-k="'+x.k+'" aria-pressed="'+!!S.known[x.k]+'">'+(S.known[x.k]?'✓ Known':'Mark as known')+'</button>'+bmBtn('n:'+x.k,'note: '+x.t)+'</div></div>').join('')}
   else if(sub==='flash'){const c=cur,cs=cards(c).map(x=>({k:x.k,t:x.t,x:'',d:x.d})).concat(gcards(c).map(g=>({k:g.k,t:g.t,x:g.x,d:g.d})));
@@ -558,7 +562,9 @@ function study(){
   {const ss=$('#ssearch');if(ss)ss.oninput=()=>{sq=ss.value;sqn={};$('#sres').innerHTML=searchHTML()}}
   if(sub.slice(0,3)==='pg:'&&$('#vtsel'))vtWire(pgBy(sub.slice(3)));
   if(sub.slice(0,3)==='pg:'&&$('#rdq'))rdWire(pgBy(sub.slice(3)));
-  main.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const k=b.dataset.k;if(S.known[k])delete S.known[k];else{S.known[k]=1;touchDay();sfx.ok();addXP(2,e.clientX,e.clientY);badgeToast(chk())}save();render()});
+  main.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{const k=b.dataset.k;if(S.known[k])delete S.known[k];else{S.known[k]=1;touchDay();sfx.ok();addXP(2,e.clientX,e.clientY);badgeToast(chk())}save();
+    /* only this card and the counter change: rebuilding the whole list made the press lag */
+    const on=!!S.known[k],cs=cards(cur),kn=cs.filter(x=>S.known[x.k]).length;b.classList.toggle('g',!on);b.setAttribute('aria-pressed',on);b.textContent=on?'✓ Known':'Mark as known';$('#knc').textContent=kn+' of '+cs.length+' notes marked as known';$('#knb').firstElementChild.style.width=100*kn/cs.length+'%';hud()});
   const gs=$('#gsearch');if(gs)gs.oninput=()=>{gq=gs.value;const p=gs.selectionStart;study();const n=$('#gsearch');n.focus();n.setSelectionRange(p,p)};
   if(sub==='flash'){const fl=()=>{fc.f^=1;$('#fcard').classList.toggle('flip');sfx.click();if(fc.f){const y=cs[fc.o[fc.i%cs.length]];if(y&&!S.fv[y.k]&&Object.keys(S.fv).length<3000)S.fv[y.k]=1;touchDay();save()}saveView()};main.querySelectorAll('.face').forEach(f=>{f.onclick=fl;f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fl()}}});
     const cs=cards(fc.c).map(x=>({k:x.k})).concat(gcards(fc.c).map(g=>({k:g.k}))),nx=ok=>{const y=cs[fc.o[fc.i%cs.length]];touchDay();if(ok&&!S.known[y.k]){S.known[y.k]=1;sfx.ok();addXP(2,innerWidth/2,innerHeight/2);badgeToast(chk())}fc.i++;fc.f=0;save();render()};$('#fno').onclick=()=>nx(false);$('#fyes').onclick=()=>nx(true)}
@@ -880,6 +886,8 @@ theme();hud();
 syncFirst().then(()=>{
 const y0=restoreView();render();BOOT=0;if(y0>0){scrollTo({top:y0,left:0,behavior:'auto'});requestAnimationFrame(()=>{if(Math.abs(scrollY-y0)>2)scrollTo(0,y0)})}saveView();resumeClock();
 {const k=ksCalc();if(!S.ks||S.ks.d!==k.d||S.ks.n!==k.n||!S.ks.t)save()} /* keep the hub's Knowledge studied number fresh even if no answer is given */
+/* build the audio engine while the page is idle: doing it inside the first tap froze that tap (browsers keep it paused until a tap) */
+(window.requestIdleCallback||(f=>setTimeout(f,900)))(()=>{if((S.mus||S.snd)&&!PR.mute)ensureAudio()},{timeout:3000});
 takeXfer();addEventListener('hashchange',()=>{takeXfer();pushScore();render()});hud();if(!S.name&&!S.skip)gate(false);else{document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f);if(S.mus)musicOn()},{once:true})}
 });
 })();
