@@ -1,6 +1,6 @@
 /* SC 141 Star Quiz sky engine (from star-quiz/index.html via tools/import-star-quiz.js). The object list comes from the private content/stars.json. */
 const $=s=>document.querySelector(s),D2R=Math.PI/180,f=n=>n.toFixed(1),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
-const LOC=[{n:'Pensacola, FL',lat:30.42,lon:-87.22,tz:'America/Chicago'},{n:'Sydney, Australia',lat:-33.87,lon:151.21,tz:'Australia/Sydney'}];
+const LOC=[{n:'Northern sky',lat:30,lon:-90,tz:'America/Chicago'},{n:'Sydney, Australia',lat:-33.87,lon:151.21,tz:'Australia/Sydney'}];
 const PRE={oct:{loc:0,date:'2026-10-01',min:1140},win:{loc:0,date:'2027-02-01',min:1290},sou:{loc:1,date:'2027-05-15',min:1140}};
 const S={q:2,...PRE.win,see:false,view:'dome'};
 // ---- objects: p = [RA hours, Dec degrees] (J2000), real sky positions ----
