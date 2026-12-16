@@ -1,6 +1,6 @@
 # Study Quest
 
-A small study-guide hub for my college classes: **https://loganmacmanus.github.io/study-quest/**
+A small study-guide hub for college classes: **https://loganmacmanus.github.io/study-quest/**
 
 The home page lists one card per class. Each card opens that class's study guide with notes, a glossary, flashcards, practice quizzes, a timed test, XP and levels, and a leaderboard.
 
@@ -23,7 +23,7 @@ Each guide has its own look (cyan HUD, parchment, deep space, chalkboard, red ci
 
 **CS 131 Computer Hardware Foundations** covers CompTIA A+ Core 1, modules 1 to 10 (IT specialist basics, motherboards, system devices, hardware troubleshooting, networking hardware, addressing, network services, virtualization and cloud, mobile devices, printers). It has the lesson-review and module-quiz questions as written, mostly scenarios, including "Select two" and "Select three" questions where only the exact set of answers counts, plus every study note as a note and a flashcard.
 
-**SC 141 Star Quiz** is a different kind of page: a star-identification practice tool on the real night sky over Pensacola, FL (or Sydney for the southern sky), for any date and time. Look around a 360° sky or a flat all-sky map, explore the constellations, stars, clusters and galaxies on the quiz list, then practise (tap the object, or name the highlighted one) or use Teacher mode, which turns the sky to an object the way the real quiz does. It has its own callsign and leaderboard (best Teacher round, accuracy, level and XP). The star positions are computed in the browser; the quiz list and its notes are private like the other guides' questions.
+**SC 141 Star Quiz** is a different kind of page: a star-identification practice tool on the real northern night sky (or Sydney for the southern sky), for any date and time. Look around a 360° sky or a flat all-sky map, explore the constellations, stars, clusters and galaxies on the quiz list, then practise (tap the object, or name the highlighted one) or use Teacher mode, which turns the sky to an object the way the real quiz does. It has its own callsign and leaderboard (best Teacher round, accuracy, level and XP). The star positions are computed in the browser; the quiz list and its notes are private like the other guides' questions.
 
 ## Features
 
@@ -48,4 +48,4 @@ The key in `config.js` is Supabase's public "anon" key. It is meant to be public
 
 ## Copyright
 
-© 2026 Logan MacManus. All rights reserved. See the Terms page for what you may do with the site.
+© 2026 Study Quest. All rights reserved. See the Terms page for what you may do with the site.

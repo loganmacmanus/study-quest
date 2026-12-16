@@ -110,7 +110,7 @@
   function waiting(status) {
     const denied = status === "denied";
     card(top(denied ? "Request declined" : "Waiting for approval",
-      denied ? "Logan declined this request. You can ask again tomorrow." : "Your request was sent to Logan. This page opens by itself as soon as he allows you in. You can close it and come back later.")
+      denied ? "The owner declined this request. You can ask again tomorrow." : "Your request was sent to the owner. This page opens by itself as soon as you are approved. You can close it and come back later.")
       + (denied ? "" : '<div class="spin" aria-hidden="true"></div>')
       + '<p class="mut small">Signed in as ' + esc(sess.user.email) + '</p><button class="lnk" id="so" type="button">Sign out</button>');
     $("#so").onclick = signOut;

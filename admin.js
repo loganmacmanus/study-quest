@@ -449,7 +449,7 @@
   CSQ.onReady = function () {
     $("#bar").hidden = false;
     $("#signout").onclick = CSQ.signOut;
-    if (!CSQ.isOwner()) { $("#msg").innerHTML = '<div class="card"><h2>Owner only</h2><p class="mut">This page is only for Logan. <a href="./">Go to Study Quest</a>.</p></div>'; return; }
+    if (!CSQ.isOwner()) { $("#msg").innerHTML = '<div class="card"><h2>Owner only</h2><p class="mut">This page is only for the owner. <a href="./">Go to Study Quest</a>.</p></div>'; return; }
     let mem = ""; try { mem = localStorage.getItem(MEM) || ""; } catch (e) {}
     const k = focusId ? "requests" : fromHash() || (KEYS.includes(mem) ? mem : "overview"); // the emailed approval link always wins
     $("#tabs").hidden = false;
