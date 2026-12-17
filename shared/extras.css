@@ -83,3 +83,14 @@ html.sq-anim-off .sq-dlg{animation:none}html.sq-anim-off #sq-suggest,html.sq-ani
 .lb th button.rks:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .lb td,.lb th{white-space:nowrap}
 
+/* ---------- scroll bar: a rounded pill in the page's own theme colours (mouse devices only; phones keep their own) ---------- */
+@media(hover:hover) and (pointer:fine){
+::-webkit-scrollbar{width:14px;height:12px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{min-height:52px;border:3px solid transparent;border-radius:99px;background:linear-gradient(180deg,var(--ac),var(--ac2)) padding-box}
+::-webkit-scrollbar-thumb:hover{border-width:2px}
+::-webkit-scrollbar-thumb:active{border-width:1px}
+::-webkit-scrollbar-corner{background:transparent}
+#chips,#tabs,.tog.sq-many,.sq-ord{scrollbar-color:var(--ac) transparent}
+}
+@supports not selector(::-webkit-scrollbar){html{scrollbar-color:var(--ac) var(--bg2)}}

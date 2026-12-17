@@ -330,3 +330,66 @@ html.sq-anim-off #acct.navd,html.sq-anim-off #acct.navd.open,html.sq-anim-off #n
 
 /* PC: Study mode bar is one row that scrolls sideways; chips/tabs show a thin scrollbar */
 @media(min-width:561px) and (hover:hover) and (pointer:fine){#chips,#tabs{scrollbar-width:thin}.tog.sq-many{display:flex;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:thin;margin-right:0}.tog.sq-many button{flex:none;white-space:nowrap}}
+
+/* ---------- cram page (PG id "cram") and its home card: one design per look, static (no animation, no blur) ---------- */
+.cram{--cr:var(--ac);--crt:var(--bt);margin-bottom:14px}
+.cram.cr-final{--cr:var(--ac2)}
+.cram .card.cr-top.cr-top{position:relative;overflow:hidden;padding:26px 20px 20px;border:2px solid var(--cr);color:var(--tx)}
+.cram .cr-top h2{font-size:clamp(25px,6.4vw,36px);line-height:1.12;margin:6px 0 8px;color:var(--tx)}
+.cram .cr-top .mut{max-width:62ch}
+.cram .cr-top .btn{margin-top:14px}
+.cr-k{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:800;font-size:13px;color:var(--tx)}
+.cr-st{display:inline-block;padding:1px 10px;border:2px solid currentColor;border-radius:5px;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-4deg)}
+.cr-sec{margin:26px 0 0}
+.cr-h{display:flex;align-items:center;gap:12px;font-size:20px;line-height:1.2;margin:0 0 10px}
+.cr-n{flex:none;display:grid;place-items:center;width:42px;height:42px;background:var(--cr);color:var(--crt);font:900 20px/1 var(--fd)}
+.cr-ht{flex:1;min-width:0}
+.cr-top1{display:inline-block;vertical-align:3px;margin:2px 0 2px 6px;white-space:nowrap;font:800 12px/1 var(--fb);padding:6px 10px;border-radius:99px;background:var(--warn);color:var(--card)}
+.cram .gl{padding:14px 16px}
+.cram .gl>b{display:block;font-size:17px;color:var(--tx)}
+.cram .gl>.mut{margin-top:8px!important;padding-top:8px;border-top:1px dashed var(--bd)}
+/* cyber (CS 379): hazard tape and cut corners */
+.cr-default .card.cr-top.cr-top{border-radius:0;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,24px 100%,0 calc(100% - 24px));padding-top:38px;padding-left:28px}
+.cr-default .cr-top::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(-45deg,var(--warn) 0 14px,#10141a 14px 28px)}
+.cr-default.cr-final .cr-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(-45deg,var(--warn) 0 14px,#10141a 14px 28px)}
+.cr-default .cr-n{clip-path:polygon(0 0,74% 0,100% 26%,100% 100%,26% 100%,0 74%)}
+.cr-default .gl{border-radius:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+.cr-default .cr-k,.cr-circuit .cr-k{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace}
+/* origins (CR 370): a framed manuscript page */
+.cr-origins .card.cr-top.cr-top{border:6px double var(--cr);border-radius:4px;text-align:center;background:radial-gradient(120% 140% at 50% 0,var(--card),var(--bg2));padding:28px 22px 24px}
+.cr-origins .cr-top .mut{margin:0 auto}
+.cr-origins .cr-k{justify-content:center;font:italic 700 17px/1.2 var(--fd)}
+.cr-origins .cr-top h2::after{content:"";display:block;width:150px;height:9px;margin:12px auto 4px;border-top:1px solid var(--cr);border-bottom:3px solid var(--cr)}
+.cr-origins .cr-n{border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--cr)}
+.cr-origins .cr-h{gap:16px;padding:0 0 10px 5px;border-bottom:3px double var(--cr);font-size:22px}
+.cr-origins .gl{border-radius:3px;background:var(--card)}
+.cr-origins .gl>b{font-family:var(--fd);font-size:19px}
+/* cosmos (SC 141): a window into space; always night */
+.cr-cosmos .card.cr-top.cr-top{--tx:#f1efff;--mut:#c6c8ee;--ac:#a78bfa;--ac2:#93c5fd;--bt:#0a0b24;border-radius:26px;padding-right:clamp(20px,24vw,190px);background:radial-gradient(1.6px 1.6px at 12% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 28% 74%,#fff,transparent),radial-gradient(1.8px 1.8px at 46% 14%,#dfe6ff,transparent),radial-gradient(1.2px 1.2px at 61% 62%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 88%,#ffe9c9,transparent),radial-gradient(1.2px 1.2px at 6% 90%,#fff,transparent),radial-gradient(1.4px 1.4px at 94% 92%,#fff,transparent),linear-gradient(160deg,#080a26,#1b1650 70%,#34206f)}
+.cr-cosmos .cr-top::before{content:"";position:absolute;right:clamp(-34px,4vw,36px);top:26px;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ffe2ad,#d99a52 45%,#6d3a3a 85%)}
+.cr-cosmos .cr-top::after{content:"";position:absolute;right:clamp(-72px,calc(4vw - 38px),-2px);top:60px;width:180px;height:36px;border:5px solid #f3d9a8;border-radius:50%;transform:rotate(-18deg);clip-path:polygon(0 42%,100% 42%,100% 100%,0 100%)}
+.cr-cosmos.cr-final .cr-top::before{background:radial-gradient(circle at 32% 30%,#d6f3ff,#4f9fd6 45%,#1d3a7a 85%)}
+.cr-cosmos.cr-final .cr-top::after{border-color:#bfe3ff}
+.cr-cosmos .cr-n{border-radius:50%;background:radial-gradient(circle at 34% 30%,color-mix(in srgb,var(--cr) 70%,#fff),var(--cr) 60%);box-shadow:0 0 0 5px var(--bg),0 0 0 6px var(--cr)}
+:root[data-theme="light"] .cr-cosmos .cr-n{background:var(--cr)}
+.cr-cosmos .cr-h{gap:18px;padding-left:6px}
+.cr-cosmos .gl{border-radius:20px}
+@media(max-width:600px){.cr-cosmos .card.cr-top.cr-top{padding-right:20px}.cr-cosmos .cr-top h2{max-width:72%}.cr-cosmos .cr-top::before{width:60px;height:60px;right:26px;top:24px}.cr-cosmos .cr-top::after{width:104px;height:22px;right:4px;top:43px;border-width:3px}}
+/* chalk (MA 224): the framed board at the front of the room */
+.cr-chalk .card.cr-top.cr-top{--tx:#f7f5e9;--mut:#d3dfd6;--ac:#f2d675;--ac2:#9fd0f5;--bt:#14261f;border:12px solid #8a6a43;border-radius:8px;padding:22px 20px 26px;background:radial-gradient(90% 60% at 20% 30%,rgba(255,255,255,.07),transparent),radial-gradient(70% 50% at 85% 80%,rgba(255,255,255,.06),transparent),#1d3a2f;box-shadow:inset 0 0 0 2px #5f4627,0 8px 24px rgba(0,0,0,.25)}
+.cr-chalk.cr-final .card.cr-top.cr-top{background-color:#23304a}
+.cr-chalk .cr-top h2{display:inline-block;color:var(--ac);padding-bottom:8px;border-bottom:4px solid rgba(247,245,233,.75);border-radius:0 0 60% 30%/0 0 10px 6px}
+.cr-chalk .cr-n{background:none;color:var(--tx);border:3px solid var(--cr);border-radius:52% 46% 55% 43%/48% 56% 42% 54%;transform:rotate(-5deg)}
+.cr-chalk .cr-h{font-size:22px}
+.cr-chalk .gl{border:2px dashed var(--bd);border-radius:6px 14px 8px 12px}
+/* circuit (CS 131): a chip with pins; a trace joins the rows */
+.cr-circuit .card.cr-top.cr-top{overflow:visible;margin:12px 14px 14px;border:3px solid var(--cr);border-radius:8px;background:var(--card)}
+.cr-circuit .cr-top::before,.cr-circuit .cr-top::after{content:"";position:absolute;top:14px;bottom:14px;width:11px;background:repeating-linear-gradient(180deg,var(--cr) 0 8px,transparent 8px 18px)}
+.cr-circuit .cr-top::before{left:-14px}.cr-circuit .cr-top::after{right:-14px}
+.cr-circuit .cr-n{border-radius:6px;box-shadow:inset 0 0 0 3px var(--cr),inset 0 0 0 4px var(--crt)}
+.cr-circuit .cr-sec{position:relative;padding-left:30px}
+.cr-circuit .cr-sec::before{content:"";position:absolute;left:9px;top:21px;bottom:24px;width:3px;background:var(--cr)}
+.cr-circuit .cr-h{margin-left:-30px;position:relative}
+.cr-circuit .gl{position:relative;border-radius:6px}
+.cr-circuit .gl::before{content:"";position:absolute;left:-27px;top:20px;width:13px;height:13px;box-sizing:border-box;border:3px solid var(--cr);border-radius:50%;background:var(--bg)}
+.cr-circuit .gl::after{content:"";position:absolute;left:-14px;top:25px;width:13px;height:3px;background:var(--cr)}
