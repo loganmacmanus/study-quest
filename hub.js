@@ -464,7 +464,7 @@
     f.append(mk("privacy.html", "Privacy"), mk("terms.html", "Terms"));
     if (window.SQ_SHELL) { const st = el("button", "", "Settings"); st.type = "button"; st.id = "sett"; st.setAttribute("aria-haspopup", "dialog"); st.onclick = openSettings; f.appendChild(st); }
     const b = el("button", "", "Sign out"); b.type = "button"; b.onclick = window.CSQ.signOut; f.appendChild(b);
-    f.appendChild(el("span", "cp", "© 2026 Study Quest. All rights reserved."));
+    f.appendChild(el("span", "cp", "© 2026 Logan MacManus. All rights reserved."));
   }
 
   /* ---------- start ---------- */
